@@ -1053,6 +1053,69 @@ class ShortUpstreamRegressionTests(Base):
         self.assertNotIn(SHOWN, json.dumps(snap))
 
 
+class FollowUpTests(Base):
+    def test_env_and_config_with_a_byte_order_mark_are_read(self):
+        fake = Fake(self, [entry()])
+        env = self.tmp / "bom-env"
+        env.write_text(f"ADGUARD_URL={fake.url}\nADGUARD_USER={USER}\nADGUARD_PASS={PASSWORD}\n", encoding="utf-8-sig")
+        conf = self.tmp / "bom-conf"
+        conf.write_text(BASE_CONFIG, encoding="utf-8-sig")
+        result = self.script("--env-file", str(env), "--config", str(conf), "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_env_file_readable_by_others_is_reported_without_its_content(self):
+        fake = Fake(self, [entry()])
+        env = self.env_file(fake.url)
+        env.chmod(0o644)
+        result = self.script("--env-file", str(env), "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("readable by other users", result.stderr)
+        self.assert_no_secret(result)
+        env.chmod(0o600)
+        self.assertNotIn("readable by other users", self.script("--env-file", str(env), "--json").stderr)
+
+    def test_dropped_connection_on_the_log_config_fails_the_run(self):
+        module = load_module()
+
+        class Api:
+            def get_object(self, path, params=None):
+                if path == "/control/querylog/config":
+                    failure = module.RequestFailed(path, "URLError")
+                    failure.transport = True
+                    raise failure
+                return {}
+
+        args = module.parse_args(["--env-file", "unused"])
+        with self.assertRaises(module.RequestFailed):
+            module.build_snapshot(Api(), module.parse_config(""), args)
+
+    def test_a_real_dropped_connection_on_the_log_config_fails_the_run(self):
+        module = load_module()
+        api = module.Api("http://127.0.0.1:1", "u", "p", 1)
+        with self.assertRaises(module.RequestFailed) as caught:
+            api.get("/control/querylog/config")
+        self.assertTrue(caught.exception.transport)
+
+    def test_deadline_bounds_and_default(self):
+        module = load_module()
+        self.assertEqual(module.parse_args([]).deadline, 600)
+        self.assertEqual(self.script("--deadline", "0").returncode, 2)
+
+    def test_log_paging_stops_at_the_run_deadline(self):
+        module = load_module()
+
+        class Api:
+            calls = 0
+
+            def get_object(self, path, params=None):
+                self.calls += 1
+                return {"data": [], "oldest": "2026-01-01T00:00:%02dZ" % (60 - self.calls)}
+
+        api = Api()
+        entries, stop, _ = module.fetch_log(api, 0, 1000, deadline=0)
+        self.assertEqual((stop, api.calls), ("deadline", 1))
+
+
 class PipedAndStaticTests(Base):
     def test_runs_when_piped_to_python(self):
         fake = Fake(self, [entry()])

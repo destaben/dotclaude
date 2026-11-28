@@ -67,9 +67,9 @@ back to the user, who is asked directly with numbered options (and a push notifi
     host failure before it started (exit 4 or 5), or an `error` (exit 1). A `blocked` run
     without an escalation also exits 1, and is published.
 - `adguard-ops` (skill): a read-only report of AdGuard Home DNS traffic (GET requests only), then
-  a triage that fixes problems at their source first. It writes no rules and no settings; the
-  owner adds any block rule in the AdGuard UI. Outside the change pipeline; see
-  `docs/decisions/0004-tooling-choices.md`, item 14.
+  a triage that fixes problems at their source first. It writes no AdGuard rules or settings (the
+  owner adds any block rule in the AdGuard UI), and applies a source-side fix only with approval. Outside the change
+  pipeline; see `docs/decisions/0004-tooling-choices.md`, item 14.
 
 ## GitHub PR review (`.github/workflows/claude-pr-review.yml`)
 This workflow is dotclaude's own project-specific CI — it is *not* installed
