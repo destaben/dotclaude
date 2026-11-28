@@ -46,7 +46,7 @@ owner's approval and pass `--config` instead.
 Options: `--hours N` (24), `--max-entries N` (50000, max 200000), `--top N` (10, max 30),
 `--max-clients N` (40), `--cluster-threshold N` (5: minutes with more errors than this),
 `--timeout S` (20). Without `--json` the script prints text, and `--compare OLD` works there too.
-Exit 0 ok, 1 request failed, 2 usage, 4 setup (env file, config, unreadable or unknown snapshot).
+Exit 0 ok, 1 request failed or an unexpected internal error (stderr names its class), 2 usage, 4 setup (env file, config, unreadable or unknown snapshot).
 
 - **Nothing from API data goes onto a command line.** Check that `<path>` matches
   `[A-Za-z0-9_./~-]+` and a `--client` value matches `[A-Za-z0-9_.:-]+`; over ssh, use the IP for a

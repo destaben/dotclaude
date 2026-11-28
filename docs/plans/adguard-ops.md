@@ -34,6 +34,7 @@ problems at the source first.
 - Endpoints: `/control/status`, `/control/stats`, `/control/clients`, `/control/filtering/status`,
   `/control/querylog/config`, `/control/querylog?limit=500&older_than=<oldest>`. Verify field names against
   the upstream `openapi.yaml` (AdguardTeam/AdGuardHome) when reachable.
+  Status 2026-11-28: field names checked against that file; not yet run against a real instance.
 - Pagination stops on empty `oldest`, non-advancing `oldest`, `--hours` reached, `--max-entries` (reported
   truncated) or a page cap. Empty `data` with an advancing `oldest` continues.
 - Own RFC3339 parser (nanoseconds, `Z`, offsets). `elapsedMs` is a string; tolerate bad values.
@@ -66,7 +67,7 @@ truncate (domain 120, client 60, rule 160), whitespace in domains replaced. Outp
 6. Per visible client: top (domain, qtype): count, median interval, status mix, blocked.
 7. Periodic series (visible only): >= 6 events after collapsing repeats within 1 s, median interval >= 5 s,
    >= 80% of intervals within 10% of median. Labelled "periodic" (TTL refresh looks the same).
-8. Unnamed clients: no persistent and no runtime name.
+8. Unnamed clients: no persistent, runtime or log client name.
 9. Rules (filtered as above).
 10. Compare (optional): per-hour query and error rates, upstream latency, new/vanished clients and periodic
     series (visible only); warn on overlapping or very unequal windows.

@@ -317,10 +317,19 @@ def short_upstream(value):
     scheme, separator, rest = value.partition("://")
     if not separator:
         scheme, rest = "", value
-    host = re.split(r"[/?#]", rest, maxsplit=1)[0].rsplit("@", 1)[-1]
+    authority = re.split(r"[/?#]", rest, maxsplit=1)[0]
+    # An `@` after the authority means a `/`, `?` or `#` inside the userinfo: the "host" is part of a secret.
+    if "@" in rest[len(authority):] or ("@" in authority and not separator):
+        return "(unrecognized)"
+    host = authority.rsplit("@", 1)[-1]
+    label = r"[A-Za-z0-9_-]+"
+    if separator:
+        shape = r"(\[[0-9A-Fa-f:.]+\]|%s(\.%s)*)(:[0-9]{1,5})?" % (label, label)
+    else:       # a bare word could be an opaque stamp, so require a dot or a port
+        shape = r"\[[0-9A-Fa-f:.]+\](:[0-9]{1,5})?|%s(\.%s)+(:[0-9]{1,5})?|%s:[0-9]{1,5}" % (label, label, label)
     # An allow-list: an `sdns://` stamp, for one, encodes the path it stands for.
     known = (scheme.lower() in ("", "udp", "tcp", "tls", "https", "h3", "quic")
-             and (parse_ip(host) or re.fullmatch(r"(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9_.=-]+)(:[0-9]{1,5})?", host)))
+             and (parse_ip(host) or re.fullmatch(shape, host)))
     return scheme + separator + host if known else "(unrecognized)"
 
 

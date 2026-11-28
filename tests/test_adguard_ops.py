@@ -1034,6 +1034,25 @@ class InvocationRegressionTests(Base):
         self.assertNotIn("SENTINEL", result.stdout + result.stderr)
 
 
+class ShortUpstreamRegressionTests(Base):
+    def test_ambiguous_or_opaque_upstreams_are_never_printed(self):
+        short = load_module().short_upstream
+        for raw in ("https://user:1234/x@dns.example/dns-query", "https://user:12?x@dns.example",
+                    "https://user:12#x@dns.example", "https://a@b:12/c@dns.example",
+                    "AgcAAAAAAAAASENTINEL", "user:SENTINEL@dns.example", "SENTINEL="):
+            with self.subTest(raw=raw):
+                self.assertEqual(short(raw), "(unrecognized)")
+        for raw in ("dns.example", "dns.example:53", "router:53", "192.0.2.1", "[2001:db8::1]:53"):
+            with self.subTest(raw=raw):
+                self.assertEqual(short(raw), raw)
+
+    def test_persistent_ipv4_mapped_id_hides_the_ipv4_client(self):
+        fake = Fake(self, [entry()], clients={"clients": [{"name": "laptop", "ids": [f"::ffff:{VIS_IP}"]}], "auto_clients": []})
+        snap = self.snapshot(fake, config="detail_classes iot\nclient 192.0.2.0/24 iot\npersistent laptop person\n")
+        self.assertEqual(self.visible(snap), [])
+        self.assertNotIn(SHOWN, json.dumps(snap))
+
+
 class PipedAndStaticTests(Base):
     def test_runs_when_piped_to_python(self):
         fake = Fake(self, [entry()])
