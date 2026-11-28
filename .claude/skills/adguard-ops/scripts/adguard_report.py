@@ -160,7 +160,7 @@ def parse_config(text):
             if len(words) != 3:
                 raise bad("expected: client <ip-or-cidr> <class>")
             try:
-                network = ipaddress.ip_network(words[1])
+                network = unmapped(ipaddress.ip_network(words[1]))
             except ValueError:
                 raise bad("bad address (a CIDR must have no host bits set)")
             config.client_rules.append((network, checked_class(words[2])))
@@ -276,9 +276,17 @@ def parse_ip(value):
     return getattr(address, "ipv4_mapped", None) or address
 
 
+def unmapped(network):
+    """An IPv4-mapped IPv6 network as IPv4, the form `parse_ip` gives log clients."""
+    address = getattr(network.network_address, "ipv4_mapped", None)
+    if address and network.prefixlen >= 96:
+        return ipaddress.ip_network("%s/%d" % (address, network.prefixlen - 96))
+    return network
+
+
 def parse_network(value):
     try:
-        return ipaddress.ip_network(value, strict=False)
+        return unmapped(ipaddress.ip_network(value, strict=False))
     except ValueError:
         return None
 
@@ -308,7 +316,8 @@ def short_upstream(value):
     if not separator:
         scheme, rest = "", value
     host = re.split(r"[/?#]", rest, maxsplit=1)[0].rsplit("@", 1)[-1]
-    known = (re.fullmatch(r"[A-Za-z0-9+.-]*", scheme)
+    # An allow-list: an `sdns://` stamp, for one, encodes the path it stands for.
+    known = (scheme.lower() in ("", "udp", "tcp", "tls", "https", "h3", "quic")
              and (parse_ip(host) or re.fullmatch(r"(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9_.=-]+)(:[0-9]{1,5})?", host)))
     return scheme + separator + host if known else "(unrecognized)"
 
@@ -520,6 +529,8 @@ class Privacy:
         if self.disabled or not ids:
             return False
         if name in self.named_names:
+            if not self.nets[name]:
+                return False
             return all(self.visible(client) for client in self.log_clients
                        if parse_ip(client) and self.within(parse_ip(client), self.nets[name]))
         if name in self.hidden:

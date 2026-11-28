@@ -37,6 +37,9 @@ the `remote-hosts` skill's; follow them before connecting. Nothing is written re
 locally: `python3 <skill dir>/scripts/adguard_report.py --env-file <path> --config
 <vault>/config/adguard-ops.conf --json`, redirected to a snapshot in the same way.
 A failed run leaves an empty or partial snapshot file: delete it.
+`--config-b64` is encoded, not secret: client addresses and names are visible in the process list of
+both machines while the run lasts. On a host shared with other users, copy the config there with the
+owner's approval and pass `--config` instead.
 
 Options: `--hours N` (24), `--max-entries N` (50000, max 200000), `--top N` (10, max 30),
 `--max-clients N` (40), `--cluster-threshold N` (5: minutes with more errors than this),

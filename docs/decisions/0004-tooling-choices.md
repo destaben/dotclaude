@@ -177,8 +177,9 @@
     source fix is ruled out; privacy fails closed, so a domain is shown only for a client the
     config marks as detail-visible (or the owner names in the request), and any doubt (client
     unknown, anonymised IPs, unreadable log config) hides it; the config is passed to the script
-    as an argument (base64 over ssh) and parsed, never sourced, so no instance data is put on a
-    command line by hand and nothing is written to the host. Credentials stay
+    as an argument (base64 over ssh) and parsed, never sourced, so nothing is written to the
+    host, at the cost that client addresses and names show in the process list during a run.
+    Credentials stay
     on the host that holds them. The alternative, a script that also changes rules, was rejected
     because a prompt-injected step could then block a device without review. Passive only: no
     lookups or probes that would add DNS traffic of their own.

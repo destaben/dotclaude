@@ -978,6 +978,34 @@ def load_module():
     return module
 
 
+class ReviewRegressionTests(Base):
+    def test_ipv4_mapped_ids_hide_the_ipv4_client(self):
+        for config, persistent in (
+                (f"detail_classes iot\nclient 192.0.2.0/24 iot\nclient ::ffff:{VIS_IP} person\n", None),
+                (f"::ffff:{VIS_IP}", True)):
+            parsed = load_module()
+            with self.subTest(config=config):
+                if persistent:
+                    self.assertEqual(str(parsed.parse_network(config)), VIS_IP + "/32")
+                else:
+                    self.assert_nothing(self.snapshot(Fake(self, [entry()]), config=config))
+
+    def assert_nothing(self, snap):
+        self.assertEqual(self.visible(snap), [])
+        self.assertNotIn(SHOWN, json.dumps(snap))
+
+    def test_named_client_without_address_never_shows_its_rule_scope(self):
+        module = load_module()
+        config = module.parse_config("detail_classes iot\n")
+        privacy = module.Privacy(config, {"kid": ["aa:bb:cc:dd:ee:ff"]}, {}, ["kid"], False, [])
+        self.assertFalse(privacy.visible_name("kid"))
+
+    def test_unknown_upstream_schemes_are_not_printed(self):
+        short = load_module().short_upstream
+        self.assertEqual(short("sdns://AgcAAAAAAAAASENTINEL"), "(unrecognized)")
+        self.assertEqual(short("h3://dns.example/SENTINEL"), "h3://dns.example")
+
+
 class PipedAndStaticTests(Base):
     def test_runs_when_piped_to_python(self):
         fake = Fake(self, [entry()])
@@ -989,7 +1017,7 @@ class PipedAndStaticTests(Base):
         self.assertEqual(rendered.returncode, 0, rendered.stderr)
         self.assertEqual(self.script("--bogus", stdin_script=True).returncode, 2)
 
-    def test_source_parses_as_python_3_8_and_uses_no_file_path(self):
+    def test_source_syntax_is_python_3_8_and_uses_no_file_path(self):
         source = SCRIPT.read_text(encoding="utf-8")
         ast.parse(source, feature_version=(3, 8))
         self.assertNotIn("__file__", source)

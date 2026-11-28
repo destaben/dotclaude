@@ -10,7 +10,7 @@ or failing", and the answers were scattered across the web UI and hand-made API 
 skill gives one read-only report and a fixed triage that fixes the cause at its source before
 anything is blocked. It is deliberately narrow: GET requests only, no rule or setting writes (the
 owner adds any block rule in the UI), no probes that would add DNS traffic of their own, and
-domains shown only for clients the owner has marked as detail-visible. The skill is public and
+domains shown only for clients the owner has marked as detail-visible, or names for one run. The skill is public and
 holds no instance data; the owner's addresses, client names and config live in a private vault.
 The reasons for each limit are item 14 of `docs/decisions/0004-tooling-choices.md`.
 
