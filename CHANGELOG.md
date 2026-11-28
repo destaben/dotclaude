@@ -3,6 +3,17 @@
 All notable changes to this repo are recorded here. Entries explain why a
 change was made, not just what changed — the diff already shows what.
 
+## 2026-11-28 — `adguard-ops`: a passive look at AdGuard Home DNS traffic
+
+Owners of a home AdGuard Home instance asked "which device queries what" and "why is DNS slow
+or failing", and the answers were scattered across the web UI and hand-made API calls. The new
+skill gives one read-only report and a fixed triage that fixes the cause at its source before
+anything is blocked. It is deliberately narrow: GET requests only, no rule or setting writes (the
+owner adds any block rule in the UI), no probes that would add DNS traffic of their own, and
+domains shown only for clients the owner has marked as detail-visible. The skill is public and
+holds no instance data; the owner's addresses, client names and config live in a private vault.
+The reasons for each limit are item 14 of `docs/decisions/0004-tooling-choices.md`.
+
 ## 2026-11-11 — PR review reads a diff file and posts a notice when it cannot finish
 
 On large or deletion-heavy PRs the review agents could not read the diff: they only have `Read` on the
