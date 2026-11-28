@@ -12,9 +12,10 @@ anything is blocked. It is deliberately narrow, because DNS logs show what peopl
 and a wrong block can break a device. The skill is public and holds no instance data; that lives in a
 private vault. The limits and their reasons are item 14 of `docs/decisions/0004-tooling-choices.md`.
 
-A follow-up the same day makes failures clearer: a byte order mark no longer breaks the config, a
-loose env file mode is reported, no answer on the query log config now fails the run (exit 1) instead
-of passing as an unreadable setting, and log paging stops at a deadline checked between pages.
+A follow-up the same day removes ways a run could mislead: an editor's byte order mark made a valid
+config look broken; nothing said a password file was open to other users; a network failure passed
+as an unreadable setting, so the report looked complete (it now exits 1); and a slow server could keep
+paging for hours (a deadline is now checked between pages).
 
 ## 2026-11-11 — PR review reads a diff file and posts a notice when it cannot finish
 

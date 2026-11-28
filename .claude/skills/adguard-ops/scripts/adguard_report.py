@@ -106,7 +106,7 @@ def parse_env(path):
     except OSError:         # gone since it was read: nothing left to warn about
         loose = 0
     if loose:
-        print("adguard_report: warning: the env file is readable by other users; set mode 0600", file=sys.stderr)
+        print("adguard_report: warning: group or others have access to the env file; set mode 0600", file=sys.stderr)
     missing = [key for key in ENV_KEYS if not values.get(key)]
     if missing:
         raise Fail(4, "env file lacks %s" % ", ".join(missing))
