@@ -176,7 +176,8 @@
     setting writes, so a block rule is always added by the owner in the AdGuard UI after the
     source fix is ruled out; privacy fails closed, so a domain is shown only for a client the
     config marks as detail-visible (or the owner names in the request), and any doubt (client
-    unknown, anonymised IPs, unreadable log config) hides it; the config is passed to the script
+    unknown, anonymised IPs, unreadable log config) hides it, while no answer at all on the log
+    config ends the run (exit 1), since a network failure is not an answer about privacy; the config is passed to the script
     as an argument (base64 over ssh) and parsed, never sourced, so nothing is written to the
     host, at the cost that client addresses and names show in the process list during a run.
     Credentials stay

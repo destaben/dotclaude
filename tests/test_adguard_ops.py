@@ -1069,10 +1069,10 @@ class FollowUpTests(Base):
         env.chmod(0o644)
         result = self.script("--env-file", str(env), "--json")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("readable by other users", result.stderr)
+        self.assertIn("group or others have access", result.stderr)
         self.assert_no_secret(result)
         env.chmod(0o600)
-        self.assertNotIn("readable by other users", self.script("--env-file", str(env), "--json").stderr)
+        self.assertNotIn("group or others have access", self.script("--env-file", str(env), "--json").stderr)
 
     def test_dropped_connection_on_the_log_config_fails_the_run(self):
         module = load_module()
@@ -1089,7 +1089,7 @@ class FollowUpTests(Base):
         with self.assertRaises(module.RequestFailed):
             module.build_snapshot(Api(), module.parse_config(""), args)
 
-    def test_a_real_dropped_connection_on_the_log_config_fails_the_run(self):
+    def test_a_refused_connection_is_marked_as_a_transport_failure(self):
         module = load_module()
         api = module.Api("http://127.0.0.1:1", "u", "p", 1)
         with self.assertRaises(module.RequestFailed) as caught:
@@ -1114,6 +1114,10 @@ class FollowUpTests(Base):
         api = Api()
         entries, stop, _ = module.fetch_log(api, 0, 1000, deadline=0)
         self.assertEqual((stop, api.calls), ("deadline", 1))
+        coverage = module.coverage_section(entries, stop, 0, 24, 0, {}, module.parse_config(""), None)
+        self.assertTrue(coverage["truncated"])
+        self.assertIn("truncated (deadline)", " ".join(map(str, coverage["warnings"]["items"]
+                      if isinstance(coverage["warnings"], dict) else coverage["warnings"])))
 
 
 class PipedAndStaticTests(Base):
