@@ -13,8 +13,8 @@ and a wrong block can break a device. The skill is public and holds no instance 
 private vault. The limits and their reasons are item 14 of `docs/decisions/0004-tooling-choices.md`.
 
 A follow-up the same day makes failures clearer: a byte order mark no longer breaks the config, a
-loose env file mode is reported, a failed request no longer looks like an unreadable setting, and a
-slow server cannot keep a run going for hours.
+loose env file mode is reported, no answer on the query log config now fails the run (exit 1) instead
+of passing as an unreadable setting, and log paging stops at a deadline checked between pages.
 
 ## 2026-11-11 — PR review reads a diff file and posts a notice when it cannot finish
 

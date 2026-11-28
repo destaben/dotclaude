@@ -46,8 +46,10 @@ owner's approval and pass `--config` instead.
 Options: `--hours N` (24), `--max-entries N` (50000, max 200000), `--top N` (10, max 30),
 `--max-clients N` (40), `--cluster-threshold N` (5: minutes with more errors than this),
 `--timeout S` (20, per request),
-`--deadline S` (600: no further log page after this; the report says it is truncated). Without `--json` the script prints text, and `--compare OLD` works there too.
-Exit 0 ok, 1 request failed or an unexpected internal error (stderr names its class), 2 usage, 4 setup (env file, config, unreadable or unknown snapshot).
+`--deadline S` (600, counted from the start of log paging and checked between pages: no further page after
+it; the report says it is truncated). Without `--json` the script prints text, and `--compare OLD` works there too.
+Exit 0 ok, 1 request failed (including no answer on the query log config) or an unexpected internal error
+(stderr names its class), 2 usage, 4 setup (env file, config, unreadable or unknown snapshot).
 
 - **Nothing from API data goes onto a command line.** Check that `<path>` matches
   `[A-Za-z0-9_./~-]+` and a `--client` value matches `[A-Za-z0-9_.:-]+`; over ssh, use the IP for a
@@ -68,7 +70,8 @@ On the host that runs the script, in `~/.config/adguard-ops/env` (mode 0600):
     ADGUARD_USER=<user>
     ADGUARD_PASS=<password>
 
-The file is parsed, never sourced. **Never read it, print it or ask for its values.**
+The file is parsed, never sourced. **Never read it, print it or ask for its values.** If group or others
+have any permission on it, the run warns on stderr and continues: set mode 0600.
 
 ## Config
 Parsed, never sourced. Comments go on their own line. An unknown key, a bad address (including a CIDR

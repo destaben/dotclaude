@@ -1089,6 +1089,18 @@ class FollowUpTests(Base):
         with self.assertRaises(module.RequestFailed):
             module.build_snapshot(Api(), module.parse_config(""), args)
 
+    def test_a_real_dropped_connection_on_the_log_config_fails_the_run(self):
+        module = load_module()
+        api = module.Api("http://127.0.0.1:1", "u", "p", 1)
+        with self.assertRaises(module.RequestFailed) as caught:
+            api.get("/control/querylog/config")
+        self.assertTrue(caught.exception.transport)
+
+    def test_deadline_bounds_and_default(self):
+        module = load_module()
+        self.assertEqual(module.parse_args([]).deadline, 600)
+        self.assertEqual(self.script("--deadline", "0").returncode, 2)
+
     def test_log_paging_stops_at_the_run_deadline(self):
         module = load_module()
 

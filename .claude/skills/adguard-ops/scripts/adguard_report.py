@@ -101,7 +101,11 @@ def parse_env(path):
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
             value = value[1:-1]
         values[match.group(1)] = value
-    if os.stat(path).st_mode & 0o077:
+    try:
+        loose = os.stat(path).st_mode & 0o077
+    except OSError:         # gone since it was read: nothing left to warn about
+        loose = 0
+    if loose:
         print("adguard_report: warning: the env file is readable by other users; set mode 0600", file=sys.stderr)
     missing = [key for key in ENV_KEYS if not values.get(key)]
     if missing:
