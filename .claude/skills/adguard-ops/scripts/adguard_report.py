@@ -63,6 +63,8 @@ class Fail(Exception):
 class RequestFailed(Fail):
     """Carries only the API path and a status or exception class: never a URL, header or body."""
 
+    transport = False       # True when no HTTP answer arrived
+
     def __init__(self, path, what, status=None):
         super().__init__(1, "request failed: %s: %s" % (path, what))
         self.status = status
@@ -83,7 +85,7 @@ def read_capped(path, cap, what):
 
 def decode(data, what):
     try:
-        return data.decode("utf-8")
+        return data.decode("utf-8-sig")       # an editor may add a byte order mark
     except UnicodeDecodeError:
         raise Fail(4, "%s is not UTF-8" % what)
 
@@ -99,6 +101,8 @@ def parse_env(path):
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
             value = value[1:-1]
         values[match.group(1)] = value
+    if os.stat(path).st_mode & 0o077:
+        print("adguard_report: warning: the env file is readable by other users; set mode 0600", file=sys.stderr)
     missing = [key for key in ENV_KEYS if not values.get(key)]
     if missing:
         raise Fail(4, "env file lacks %s" % ", ".join(missing))
@@ -225,7 +229,9 @@ class Api:
         except Exception as exc:        # the message may hold the URL or server text: class names only
             reason = getattr(exc, "reason", None)
             inner = " (%s)" % type(reason).__name__ if isinstance(reason, BaseException) else ""
-            raise RequestFailed(path, type(exc).__name__ + inner)
+            failure = RequestFailed(path, type(exc).__name__ + inner)
+            failure.transport = True            # no answer at all
+            raise failure
         if status != 200:
             raise RequestFailed(path, "HTTP %d" % status, status)
         if len(body) > RESPONSE_CAP:
@@ -363,7 +369,7 @@ def parse_entry(item):
                  item.get("cached") is True, elapsed, tuple(user_rules - {""}))
 
 
-def fetch_log(api, cutoff, max_entries):
+def fetch_log(api, cutoff, max_entries, deadline=None):
     """Newest first, following `oldest`. Returns (entries, stop reason, unparsable count)."""
     path = "/control/querylog"
     entries, skipped, older, previous = [], 0, None, None
@@ -396,6 +402,8 @@ def fetch_log(api, cutoff, max_entries):
             return entries, "max_entries", skipped
         if moment is None or (previous is not None and moment >= previous):
             return entries, "stalled", skipped
+        if deadline is not None and time.monotonic() >= deadline:
+            return entries, "deadline", skipped
         older, previous = oldest, moment
     return entries, "page_cap", skipped
 
@@ -678,7 +686,7 @@ def is_error(entry):
 def coverage_section(entries, stop, skipped, hours, now, log_config, config, disabled):
     times = [entry.time for entry in entries]
     interval = number(log_config.get("interval"))
-    truncated = stop in ("max_entries", "page_cap", "stalled")
+    truncated = stop in ("max_entries", "page_cap", "stalled", "deadline")
     warnings = []
     if stop == "end" and (not times or (now - min(times)) < 0.9 * hours * 3600 * SECOND):
         warnings.append("the log ends before the requested window: it may be short, cleared or kept only in RAM")
@@ -846,14 +854,15 @@ def build_snapshot(api, config, args):
     try:
         log_config = api.get_object("/control/querylog/config")
     except RequestFailed as exc:
-        if exc.status in (401, 403):
+        if exc.transport or exc.status in (401, 403):
             raise
         log_config, disabled = {}, "the query log config is unreadable"
     if disabled is None and log_config.get("anonymize_client_ip") is not False:
         disabled = ("client IP anonymisation is on" if log_config.get("anonymize_client_ip") is True
                     else "the query log config is unreadable")
     now = int(time.time() * SECOND)
-    entries, stop, skipped = fetch_log(api, now - args.hours * 3600 * SECOND, args.max_entries)
+    entries, stop, skipped = fetch_log(api, now - args.hours * 3600 * SECOND, args.max_entries,
+                                       time.monotonic() + args.deadline)
 
     privacy = Privacy(config, persistent, runtime, args.client, disabled, entries)
     per_client = collections.defaultdict(list)
@@ -1157,6 +1166,8 @@ def parse_args(argv):
     parser.add_argument("--render", metavar="FILE", help="print a saved snapshot (offline)")
     parser.add_argument("--compare", metavar="OLD", help="compare with an older snapshot")
     parser.add_argument("--timeout", type=bounded(float, 0.1, 600), default=20)
+    parser.add_argument("--deadline", type=bounded(float, 1, 3600), default=600,
+                        help="seconds after which no further log page is requested")
     args = parser.parse_args(argv)
     if args.render is not None:
         if args.json or args.client or any(v is not None for v in (args.env_file, args.config, args.config_b64)):

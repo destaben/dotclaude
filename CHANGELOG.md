@@ -8,11 +8,13 @@ change was made, not just what changed — the diff already shows what.
 Owners of a home AdGuard Home instance asked "which device queries what" and "why is DNS slow
 or failing", and the answers were scattered across the web UI and hand-made API calls. The new
 skill gives one read-only report and a fixed triage that fixes the cause at its source before
-anything is blocked. It is deliberately narrow: GET requests only, no rule or setting writes (the
-owner adds any block rule in the UI), no probes that would add DNS traffic of their own, and
-domains shown only for clients the owner has marked as detail-visible, or one the owner names with `--client` for that run. The skill is public and
-holds no instance data; the owner's addresses, client names and config live in a private vault.
-The reasons for each limit are item 14 of `docs/decisions/0004-tooling-choices.md`.
+anything is blocked. It is deliberately narrow, because DNS logs show what people in a home visit
+and a wrong block can break a device. The skill is public and holds no instance data; that lives in a
+private vault. The limits and their reasons are item 14 of `docs/decisions/0004-tooling-choices.md`.
+
+A follow-up the same day makes failures clearer: a byte order mark no longer breaks the config, a
+loose env file mode is reported, a failed request no longer looks like an unreadable setting, and a
+slow server cannot keep a run going for hours.
 
 ## 2026-11-11 — PR review reads a diff file and posts a notice when it cannot finish
 

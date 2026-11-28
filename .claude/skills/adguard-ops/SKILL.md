@@ -45,7 +45,8 @@ owner's approval and pass `--config` instead.
 
 Options: `--hours N` (24), `--max-entries N` (50000, max 200000), `--top N` (10, max 30),
 `--max-clients N` (40), `--cluster-threshold N` (5: minutes with more errors than this),
-`--timeout S` (20). Without `--json` the script prints text, and `--compare OLD` works there too.
+`--timeout S` (20, per request),
+`--deadline S` (600: no further log page after this; the report says it is truncated). Without `--json` the script prints text, and `--compare OLD` works there too.
 Exit 0 ok, 1 request failed or an unexpected internal error (stderr names its class), 2 usage, 4 setup (env file, config, unreadable or unknown snapshot).
 
 - **Nothing from API data goes onto a command line.** Check that `<path>` matches
@@ -102,7 +103,12 @@ with host bits set), a trailing comment or an oversized file (64 KB) is a setup 
   only. Totals, statuses and upstream health cover every entry.
 - A user rule's text is shown only if it is a simple domain or hosts rule matching a visible domain and
   any `$client=` scope covers visible clients only; the others are just counted.
-- Upstreams are printed as `scheme://host[:port]`, without path, query or user.
+- Upstreams are printed as `scheme://host[:port]`, without path, query or user; anything else (an
+  `sdns://` stamp, a per-domain `[/domain/]` entry) prints as `(unrecognized)`. The host name is kept
+  whole, so an account id that a provider puts in it is shown.
+- A `persistent` rule covers only that client's listed ids and the addresses that use its name or
+  ClientID. Another address of the same device (a rotating IPv6 one) is judged by `client` rules alone,
+  so a detail-class range must hold detail devices only.
 - Read the warnings under "Coverage": a short or truncated log, or a `persistent` rule or
   `--client` value that matches nothing, changes what the numbers mean. A `client` rule that matches
   nothing is silent: check those addresses against the client list.
