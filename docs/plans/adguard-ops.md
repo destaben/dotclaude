@@ -6,7 +6,7 @@ problems at the source first.
 ## Files
 - `.claude/skills/adguard-ops/SKILL.md` (new)
 - `.claude/skills/adguard-ops/scripts/adguard_report.py` (new, one file, stdlib only, Python 3.8+, must run
-  under `python3 -`: no `__file__`, no sibling imports)
+  under `python3 -I -`: no `__file__`, no sibling imports)
 - `tests/test_adguard_ops.py` (new)
 - `README.md` skill row, `docs/pipeline.md` ("On demand" bullet),
   `docs/decisions/0004-tooling-choices.md` new item (REST only, GET only, privacy fail-closed, config passed
@@ -74,11 +74,11 @@ Every list is capped and says how many items were omitted. Snapshot has a `schem
 
 ## Config (parsed, never sourced; unknown key, bad address, oversized = exit 4)
 ```
-ssh_alias <alias>                  # read by Claude; omit for local runs
-env_file <path on that host>       # read by Claude
+ssh_alias <alias>
+env_file <path on that host>
 detail_classes iot speaker tv infra
 client <ip-or-cidr> <class>
-persistent <persistent client name> <class>   # class is the last word
+persistent <persistent client name> <class>
 ```
 Vault layout: `<vault>/config/adguard-ops.conf`, `<vault>/adguard/findings.md` (client, pattern, source,
 classification, evidence, decision, date, rule and undo), `<vault>/adguard/snapshots/`.
@@ -88,7 +88,7 @@ Frontmatter `name`, one-line `description` (triggers: analyze DNS traffic, AdGua
 queries what, DNS latency or errors). Content:
 - Flow: find the vault from the user's notes (ask if unknown) -> read config and findings -> run -> compare
   with last snapshot -> triage -> report -> update findings.
-- Run: `ssh -o BatchMode=yes -o ConnectTimeout=5 -- <alias> 'python3 - --env-file <path> --json
+- Run: `ssh -o BatchMode=yes -o ConnectTimeout=5 -- <alias> 'python3 -I - --env-file <path> --json
   --config-b64 <b64>' < <skill dir>/scripts/adguard_report.py > <vault>/adguard/snapshots/<stamp>.json`, then
   `--render` locally. Nothing is written remotely. ssh/alias/printer-guard rules: refer to `remote-hosts`.
 - Nothing from API data goes onto a command line; `env_file` and `--client` match a safe character set; over

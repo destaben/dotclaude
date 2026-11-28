@@ -1006,6 +1006,34 @@ class ReviewRegressionTests(Base):
         self.assertEqual(short("h3://dns.example/SENTINEL"), "h3://dns.example")
 
 
+class InvocationRegressionTests(Base):
+    def test_documented_invocations_run_python_isolated(self):
+        skill = (SCRIPT.parent.parent / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("python3 -I - --env-file", skill)
+        self.assertNotRegex(skill, r"python3 (-(?!I)|<)")
+
+    def test_isolated_pipe_ignores_a_planted_module_in_the_cwd(self):
+        fake = Fake(self, [entry()])
+        (self.tmp / "json.py").write_text("raise SystemExit('PLANTED')\n", encoding="utf-8")
+        argv = [sys.executable, "-I", "-", "--env-file", str(self.env_file(fake.url)), "--json"]
+        result = subprocess.run(argv, input=SCRIPT.read_text(encoding="utf-8"), capture_output=True, text=True,
+                                encoding="utf-8", cwd=str(self.tmp), env={"HOME": str(self.tmp)}, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_tilde_is_expanded_in_explicit_paths(self):
+        fake = Fake(self, [entry()])
+        self.env_file(fake.url)
+        self.save("conf", BASE_CONFIG)
+        result = self.script("--env-file", "~/env", "--config", "~/conf", "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_user_with_a_colon_is_refused_without_echoing_it(self):
+        path = self.env_file("", text="ADGUARD_URL=http://127.0.0.1:1\nADGUARD_USER=ops:SENTINEL\nADGUARD_PASS=x\n")
+        result = self.script("--env-file", str(path))
+        self.assertEqual(result.returncode, 4, result.stderr)
+        self.assertNotIn("SENTINEL", result.stdout + result.stderr)
+
+
 class PipedAndStaticTests(Base):
     def test_runs_when_piped_to_python(self):
         fake = Fake(self, [entry()])

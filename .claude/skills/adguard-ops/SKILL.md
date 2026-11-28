@@ -29,13 +29,15 @@ credentials, so only the aggregate leaves it. The ssh rules (alias check, `--`, 
 the `remote-hosts` skill's; follow them before connecting. Nothing is written remotely.
 
     base64 < <vault>/config/adguard-ops.conf | tr -d '\n'     # prints <b64>
-    ssh -o BatchMode=yes -o ConnectTimeout=5 -- <alias> 'python3 - --env-file <path> --json --config-b64 <b64>' \
+    ssh -o BatchMode=yes -o ConnectTimeout=5 -- <alias> 'python3 -I - --env-file <path> --json --config-b64 <b64>' \
       < <skill dir>/scripts/adguard_report.py > <vault>/adguard/snapshots/<stamp>.json
-    python3 <skill dir>/scripts/adguard_report.py --render <new snapshot> --compare <previous snapshot>
+    python3 -I <skill dir>/scripts/adguard_report.py --render <new snapshot> --compare <previous snapshot>
 
 `<alias>` and `<path>` are the config's `ssh_alias` and `env_file`. With no `ssh_alias`, run the script
-locally: `python3 <skill dir>/scripts/adguard_report.py --env-file <path> --config
+locally: `python3 -I <skill dir>/scripts/adguard_report.py --env-file <path> --config
 <vault>/config/adguard-ops.conf --json`, redirected to a snapshot in the same way.
+Keep `-I` (isolated mode): without it a `json.py` planted in the working directory would be
+imported and run with access to the credentials.
 A failed run leaves an empty or partial snapshot file: delete it.
 `--config-b64` is encoded, not secret: client addresses and names are visible in the process list of
 both machines while the run lasts. On a host shared with other users, copy the config there with the
@@ -101,8 +103,9 @@ with host bits set), a trailing comment or an oversized file (64 KB) is a setup 
 - A user rule's text is shown only if it is a simple domain or hosts rule matching a visible domain and
   any `$client=` scope covers visible clients only; the others are just counted.
 - Upstreams are printed as `scheme://host[:port]`, without path, query or user.
-- Read the warnings under "Coverage": a short or truncated log, or a config rule that matches nothing,
-  changes what the numbers mean.
+- Read the warnings under "Coverage": a short or truncated log, or a `persistent` rule or
+  `--client` value that matches nothing, changes what the numbers mean. A `client` rule that matches
+  nothing is silent: check those addresses against the client list.
 
 ## Triage
 For each pattern: **who** generates it, **why** (a read-only check at the origin: the app's config, the

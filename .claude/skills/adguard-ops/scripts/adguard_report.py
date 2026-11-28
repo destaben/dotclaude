@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Passive AdGuard Home report: GET requests only, aggregated on the host that runs it.
 
-One stdlib file (Python 3.8+) that also runs when piped to `python3 -`. Domain names reach the
+One stdlib file (Python 3.8+) that also runs when piped to `python3 -I -`. Domain names reach the
 output only for clients the config (or --client) makes visible. Exit 0 ok, 1 request failed,
 2 usage, 4 setup problem.
 """
@@ -102,6 +102,8 @@ def parse_env(path):
     missing = [key for key in ENV_KEYS if not values.get(key)]
     if missing:
         raise Fail(4, "env file lacks %s" % ", ".join(missing))
+    if ":" in values["ADGUARD_USER"]:       # Basic auth would split the credential there
+        raise Fail(4, "ADGUARD_USER must not contain a colon")
     return values
 
 
@@ -1174,6 +1176,10 @@ def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="backslashreplace")     # an ASCII locale must not end in a traceback
     args = parse_args(argv)
+    # Over ssh the paths arrive quoted, so no shell has expanded `~`.
+    for name in ("env_file", "config"):
+        if getattr(args, name):
+            setattr(args, name, os.path.expanduser(getattr(args, name)))
     try:
         return run(args)
     except Fail as exc:
