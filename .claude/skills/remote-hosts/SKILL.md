@@ -228,3 +228,7 @@ Recorded so a reviewer does not re-raise them as defects:
   -> `~/.local/share/claude/versions/<v>`, config in `~/.claude`, `~/.claude.json`).
   Check before assuming a clean box; a live `claude` process may be someone's session.
 - A printer board is typically aarch64 Debian: check `uname -m` before copying binaries.
+- BusyBox-based devices (routers, small appliances) may lack `timeout`, and their `nc` may take only address and
+  port (no `-w`/`-z`). Exit status 127 means a command was not found, not that a port is closed: check which
+  tools exist first. To bound a port test there, run `nc <host> <port> </dev/null` in the background and kill it
+  after a few seconds; a test that had to be killed is inconclusive, not open.
