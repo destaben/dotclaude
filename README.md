@@ -27,8 +27,11 @@ python3 scripts/install.py --uninstall      # remove what a prior run installed
 - **User scope** (default): installs `CLAUDE.md`, `.claude/settings.json`,
   `.claude/{agents,commands,skills}`, the PR/issue templates (to
   `~/.claude/templates/`), and `session_cost.py` + its config (to
-  `~/.claude/dotclaude-scripts/`) — all applied across every project you
-  work in afterward.
+  `~/.claude/dotclaude-scripts/`), and `headset-connected.sh` (macOS-only, to
+  `~/.claude/scripts/`; the Voice section of `CLAUDE.md` uses it) — all applied
+  across every project you work in afterward. If a real file already sits at
+  `~/.claude/scripts/headset-connected.sh`, the installer skips it: delete it or
+  run once with `--force`.
 - **Project scope**: installs `CLAUDE.md` and `.claude/{agents,commands,skills}`
   into one specific project. Use project scope for a project where you want a
   GitHub Actions workflow (like `claude-pr-review.yml`) to see these agents — a
