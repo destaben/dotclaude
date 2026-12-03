@@ -3,6 +3,18 @@
 All notable changes to this repo are recorded here. Entries explain why a
 change was made, not just what changed — the diff already shows what.
 
+## 2026-12-03 — ship `headset-connected.sh` with the Voice section
+
+The Voice section of `CLAUDE.md` tells Claude to speak only when a headset is the default audio
+output, and it decides that by running `~/.claude/scripts/headset-connected.sh`. That script
+matches the output device's name against keywords (airpods, beats, bluetooth, headphone, headset,
+earbuds), so a headset whose name has none of them reads as "not connected" and voice stays off.
+The script lived on one machine only, so a fresh install would have pointed the rule at a file
+that does not exist. The installer now links it from `scripts/`. It is macOS-only (it reads
+`system_profiler`) and fails closed elsewhere: it prints "not connected" and exits 1, which
+the rule treats as "do not use voice", so installing it on another system is harmless. An
+existing real file at the destination is skipped; delete it or run once with `--force`.
+
 ## 2026-11-28 — `adguard-ops`: a passive look at AdGuard Home DNS traffic
 
 Owners of a home AdGuard Home instance asked "which device queries what" and "why is DNS slow

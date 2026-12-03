@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -94,6 +95,26 @@ class FileEntriesTest(unittest.TestCase):
             self.assertTrue((target / "dotclaude-scripts" / "scripts" / "session_cost.py").is_file())
             self.assertTrue((target / "dotclaude-scripts" / "config" / "pricing.json").is_file())
 
+    def test_user_scope_installs_executable_headset_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            install.install_file_entries(target, "user", use_copy=True, force=False, dry_run=False)
+
+            installed = target / "scripts" / "headset-connected.sh"
+            self.assertTrue(installed.is_file())
+            self.assertTrue(os.access(installed, os.X_OK))
+            self.assertEqual(installed.read_bytes(), (REPO_ROOT / "scripts" / "headset-connected.sh").read_bytes())
+
+    def test_symlinked_headset_script_is_executable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            install.install_file_entries(target, "user", use_copy=False, force=False, dry_run=False)
+
+            link = target / "scripts" / "headset-connected.sh"
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(link.resolve(), (REPO_ROOT / "scripts" / "headset-connected.sh").resolve())
+            self.assertTrue(os.access(link, os.X_OK))
+
     def test_project_scope_installs_only_claude_md(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
@@ -102,6 +123,7 @@ class FileEntriesTest(unittest.TestCase):
             self.assertTrue((target / "CLAUDE.md").is_file())
             self.assertFalse((target / "templates").exists())
             self.assertFalse((target / "dotclaude-scripts").exists())
+            self.assertFalse((target / "scripts").exists())
 
 
 class MergeSettingsJsonTest(unittest.TestCase):

@@ -5,8 +5,9 @@ project's own .claude/ (project scope).
 This script, scripts/validate_repo.py, tests/, and everything under docs/
 are dotclaude's own dev tooling — they describe and check THIS repo and are
 never installed anywhere. Only CLAUDE.md, .claude/{agents,commands,skills},
-.claude/settings.json, the PR/issue templates, and scripts/session_cost.py
-+ its config are part of the installed, portable config.
+.claude/settings.json, the PR/issue templates, scripts/session_cost.py
++ its config, and scripts/headset-connected.sh (macOS-only; used by the
+Voice section of CLAUDE.md) are part of the installed, portable config.
 
 settings.json is special: every other file is symlinked (or copied) whole,
 but settings.json is MERGED — permissions/statusLine/model are added
@@ -51,6 +52,9 @@ USER_SCOPE_ENTRIES = [
     ("scripts/session_cost.py", "dotclaude-scripts/scripts/session_cost.py"),
     ("config/pricing.json", "dotclaude-scripts/config/pricing.json"),
     ("config/budgets.json", "dotclaude-scripts/config/budgets.json"),
+    # Not under dotclaude-scripts/: the Voice section of CLAUDE.md runs it by
+    # this exact path. macOS-only; fails closed ("not connected") elsewhere.
+    ("scripts/headset-connected.sh", "scripts/headset-connected.sh"),
 ]
 
 # Project scope only installs the parts a project itself needs/can use

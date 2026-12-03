@@ -79,3 +79,16 @@ unsure — never write personal data (names, emails, usernames, absolute home
 paths), tokens, or keys into a tracked file. Keep personal overrides in that
 project's `.claude/settings.local.json` (gitignored), never in
 `.claude/settings.json`.
+
+## Voice
+Use voice only when the owner's headset is connected. Before using the `voicemode`
+tools, run `~/.claude/scripts/headset-connected.sh` (exit 0 = headset is the default
+audio output). If it exits non-zero, do not use voice at all: write as usual, and
+re-check before each new spoken exchange, since the headset can connect or drop mid-session.
+
+When connected and the `voicemode` MCP tools are available, talk to the owner via the
+`converse` tool: ask every question that needs an answer by voice and wait for the
+spoken reply, one question at a time, and announce when a task finishes or is blocked.
+Speak in the language the owner uses (Spanish by default). Keep spoken text short — a
+sentence or two; long output (code, diffs, lists) stays in the written reply. If the
+voice tool fails or gets no answer twice, fall back to text and say so.
