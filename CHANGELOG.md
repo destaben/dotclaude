@@ -3,6 +3,18 @@
 All notable changes to this repo are recorded here. Entries explain why a
 change was made, not just what changed — the diff already shows what.
 
+## 2026-12-04 — one shared memory for Claude Code and OpenCode
+
+Memory kept by one tool was invisible to the other, so switching when credits ran out meant
+re-explaining things that only existed as memory. Claude Code already stores memory as markdown
+under `~/.claude/projects/<dir>/memory/` (an index, `MEMORY.md`, plus one file per memory). Rather
+than give OpenCode its own store, `opencode/claude-compat.md` now tells it to read and write that
+same directory, with the same file format, index line and duplicate/stale rules, so there is one
+source and both tools append to it. The directory name is derived from the working directory
+(non-alphanumeric characters become `-`), and an existing matching directory is reused. The cost:
+OpenCode follows the format by instruction, not by code, so a malformed memory is possible; the
+rule to re-read a file before editing it is how two tools avoid overwriting each other.
+
 ## 2026-12-04 — make the config usable from OpenCode without a second copy
 
 When Claude Code credits run out, the owner switches to OpenCode on a free model. OpenCode

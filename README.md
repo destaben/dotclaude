@@ -87,6 +87,9 @@ ln -s "$PWD/opencode/claude-compat.md" ~/.config/opencode/claude-compat.md
 # opencode.jsonc: { "instructions": ["~/.config/opencode/claude-compat.md"] }
 ```
 
+The same file makes OpenCode read and write Claude Code's memory in `~/.claude/projects/<dir>/memory/`,
+so both tools share one store.
+
 Do not create a global `~/.config/opencode/AGENTS.md` for this: its presence stops OpenCode
 falling back to `~/.claude/CLAUDE.md`. Agents there are followed as instructions, not run as
 real subagents, so a read-only agent stays read-only by the model's compliance, not by a block.
