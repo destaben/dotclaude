@@ -12,8 +12,21 @@ user's private vault and in chiaki-ng's own local config. Read them from there; 
 ## What was verified (macOS, chiaki-ng 1.10.1, PS4 firmware 13.02, 2026-12-04)
 - Discovery by UDP 987: works. Registration with a PIN and a PSN account ID: works. Streaming: works.
 - Navigating menus, opening entries and going back with the keyboard: works (see "Keys").
-- **Not verified:** `playactor` wake, standby and start-app (only its `check` was run), and any
-  game. Say so instead of assuming they work.
+- **Standby and wake: works, through chiaki-ng, not `playactor`.** In the stream, open the power
+  menu (navigate right along the function bar to the power icon) and choose "Entrar en modo de
+  reposo" / "Enter rest mode" (not "Salir de PS4" / "Shut down the PS4"). UDP discovery then answers
+  `620 Server Standby` if "Stay Connected to the Internet" is on. To wake it, click the console's
+  tile in chiaki-ng's main window while its state shows `standby`; it sends the wake request on its
+  own, no extra command needed. The console answers discovery again within about 15-20 s, but the
+  Remote Play session can sit on "Waiting for console..." for a further 30-60 s while the console
+  finishes booting: that is normal, not a failure. Past about 90 s stuck there, cancel (Escape, needs
+  full-screen control) and reconnect by clicking the tile again once its state shows `ready`.
+- **`playactor` standby/wake/login: blocked on this machine, do not pursue.** Every `playactor`
+  command that needs device credentials (`login`, `standby`, start-app) re-execs itself with `sudo`
+  on macOS and fails without a terminal, asking for the Mac's own password. Never supply it; that is
+  always refused. Only its credential-free commands (`check`, `browse`) work as installed. Use the
+  chiaki-ng path above for power control instead.
+- **Not verified:** `playactor` start-app, and any game.
 
 ## Before anything
 - Tools: chiaki-ng (GitHub releases of `streetpea/chiaki-ng`; check the published SHA-256, the app is
