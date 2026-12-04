@@ -85,10 +85,46 @@ installs from a library on the LAN. All of it only reads.
    (the first screen shows "free / total" in a way that is easy to misread; the second screen, with the
    categories, states the free space plainly).
 4. The stock Settings list has no entry for SMB, NFS, FTP or any other network share: a console without
-   a homebrew enabler cannot read a library on the LAN by itself. Reading one needs software on the
-   console that is outside this skill (see the homebrew notes in the user's private vault).
+   a homebrew enabler cannot read a library on the LAN by itself. With GoldHEN loaded, it adds its own
+   FTP/PayLoader servers (see the next section) — still not a stock-Settings entry.
 5. Leave through BackSpace until the function bar, press Down to return to the game row, and close
    chiaki-ng as described above.
+
+## GoldHEN: homebrew enabler and its FTP server
+The owner loads GoldHEN themselves each cold boot, through a browser exploit they host and open
+on their own (not this skill's job to fetch or host that). Once loaded, a yellow "GOLDHEN" badge
+replaces the normal icon in the home screen's notification row.
+
+GoldHEN's own menu lives **inside the system Settings app**, first entry "★ GoldHEN ★" — not the
+Cheat Menu (long-press Share, which only shows per-game cheats and has no other tabs).
+
+- Path to the FTP toggle: Settings > ★ GoldHEN ★ > **Servers Settings** > **Enable FTP Server**
+  (checkbox, toggled with Cross). The same screen also has Enable PayLoader Server (ELF/BIN over
+  TCP/HTTP POST, port 9090) and KLog Server.
+- **The toggle persists in `config.ini` on console storage (`[FTPServer]` `Enabled = 1`), surviving a
+  reboot — only GoldHEN's own *loading* is lost on reboot, not its settings.** So once turned on once,
+  it should come back up already enabled the next time GoldHEN loads, no menu visit needed. Not yet
+  confirmed across a real reboot (2026-12-04): read straight from `config.ini` right after toggling it,
+  not observed live after a reboot.
+- The FTP server (GoldHEN v2.2 as last seen) takes **anonymous login, no password**, and its root is
+  the **real PS4 filesystem root** — not sandboxed to a safe subfolder. Always target a path under
+  `/data/`, `/user/` or `/mnt/usb` (if a drive is mounted); never write loose files at the bare root.
+  `/data/GoldHEN/` holds GoldHEN's own `config.ini`, `plugins/`, `cheats/`, `stats/`.
+- Passive mode only: this server's `EPSV` answers `502 Command not implemented`; curl falls back to
+  `PASV` on its own, but any other raw FTP client needs its own passive-mode option.
+- Host and port: read from the owner's private vault (`hosts/ps4.md`), never hardcoded here.
+
+### Basic FTP commands (curl, no extra client needed)
+With `$HOST` and `$PORT` read from the vault:
+- **List a directory:** `curl -s ftp://$HOST:$PORT/data/`
+- **Download a file:** `curl -s -o local-name ftp://$HOST:$PORT/data/remote-name`
+- **Upload a file:** `curl -sS --ftp-pasv -T local-file ftp://$HOST:$PORT/data/remote-name` — the
+  owner's vault has a ready wrapper, `ps4-ftp-send.sh <local-file> [remote-path]`, aliased `ps4send`.
+- **Create a directory:** `curl -s -Q "MKD /data/newdir" ftp://$HOST:$PORT/`
+- **Delete a file:** `curl -s -Q "DELE /data/name" ftp://$HOST:$PORT/`
+- **Delete an empty directory:** `curl -s -Q "RMD /data/dir" ftp://$HOST:$PORT/`
+- **Rename or move** (also how to "edit" a name — there is no in-place content edit over FTP: download,
+  change it locally, re-upload to the same path to overwrite): `curl -s -Q "RNFR /data/old" -Q "RNTO /data/new" ftp://$HOST:$PORT/`
 
 ## Rules
 - Look, do not change. Do not toggle a setting, start a download, sign in or out, or open
