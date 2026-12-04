@@ -13,7 +13,31 @@ duplicate or edit those files unless asked; read them when needed.
   the current default model. Treat `tools` as a restriction you impose on yourself: if
   it does not list edit/write/bash, do not use them.
 - Skills: use `~/.claude/skills/<name>/SKILL.md` when a task matches its description.
-- Memory: if it exists, read `~/.claude/projects/<project path with / replaced by ->/memory/MEMORY.md`
-  at the start and follow its links.
+- Memory: shared with Claude Code, one store, never a second one. See "Shared memory" below.
 - Tool names differ (Read, Grep, Edit...). Map them to the equivalent tool you have.
   If a step needs a tool or MCP server you lack, skip it and say so.
+
+## Shared memory
+
+Claude Code and OpenCode read and write the same memory, so nothing is lost when the owner
+switches tool. The directory is `~/.claude/projects/<dir>/memory/`, where `<dir>` is the
+current working directory with every non-alphanumeric character replaced by `-` (for example
+`/a/b/c` becomes `-a-b-c`). If a matching directory already exists under
+`~/.claude/projects/`, use it; create the directory only if there is none.
+
+- At the start, read `MEMORY.md` there (the index) and open the files it links when relevant.
+- One memory per file, named `<short-kebab-slug>.md`, with this frontmatter:
+  `name` (the slug), `description` (one line, used to decide relevance), and
+  `metadata.type`, one of `user` (who the owner is, preferences), `feedback` (guidance on how
+  to work, with a **Why:** and **How to apply:** line), `project` (ongoing work, goals or
+  constraints not derivable from the code; use absolute dates), `reference` (a pointer such as
+  a URL or ticket id).
+- After writing a file, add one line to `MEMORY.md`: `- [Title](file.md) - short hook`. The
+  index holds no memory content and no frontmatter.
+- Before saving, read the index and update an existing memory instead of adding a duplicate;
+  delete one that turns out to be wrong. Re-read a file just before editing it, since the
+  other tool may have changed it.
+- Save only what is not already in the code, git history or `CLAUDE.md`. Never save secrets,
+  tokens or personal data that does not belong there. Write memories in English.
+- A memory is a note from when it was written: check that a file, function or flag it names
+  still exists before relying on it.
