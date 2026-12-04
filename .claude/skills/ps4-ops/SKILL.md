@@ -26,6 +26,7 @@ user's private vault and in chiaki-ng's own local config. Read them from there; 
   on macOS and fails without a terminal, asking for the Mac's own password. Never supply it; that is
   always refused. Only its credential-free commands (`check`, `browse`) work as installed. Use the
   chiaki-ng path above for power control instead.
+- Walking Settings read-only (Network status, Storage) over the stream: works.
 - **Not verified:** `playactor` start-app, and any game.
 
 ## Before anything
@@ -55,12 +56,39 @@ reply: `200 Ok` means on, `620 Server Standby` means rest mode. The reply gives 
 - The stream window is not capturable or controllable in the background: `app_screenshot` returns a
   stale frame and `app_key` is ignored. Ask for full-screen control for this step only, say why, and
   release it when done. Full-screen control may hide other windows (it hid the user's Chrome): tell them.
-- Click the console tile to start the stream. Frames lag one to three seconds: wait after each key
-  before a screenshot.
+- Start the stream: a mouse click on the console tile in chiaki-ng only selected it on this setup
+  (2026-12-04); **Return** with the tile selected started the stream within about 10 s. Frames lag one
+  to three seconds: wait after each key before a screenshot.
 - **Keys (chiaki-ng defaults):** arrows move; **Return is Cross (select)**; **BackSpace is Circle
   (back)**. A key press shorter than about 0.15 s is lost, so use `hold_key` with 0.15 to 0.25 s for
   every key, including arrows after the first.
 - Back out to the home screen with BackSpace and leave the console where you found it.
+- **Do not close the stream with Escape**: inside the stream the key reached the console and moved
+  the home-screen cursor onto a game tile (nothing was started; Left put it back, and Return on a game
+  tile would have launched it). Close the session with the menu bar instead, which works in the
+  background: `app_menu` path `["chiaki-ng", "Quit chiaki-ng"]`. Check that discovery still answers `200 Ok`
+  afterwards.
+
+## Look around the console's settings (read-only walk-through, firmware 13.02, Spanish UI)
+Use this to answer "how is it connected and how much room does it have", for example before planning
+installs from a library on the LAN. All of it only reads.
+1. From the home screen press **Up** once: the function bar appears (notifications, friends, events,
+   messages, party, profile, trophies, **Settings** (toolbox), power). Move **Right** along it; the
+   label of the selected icon shows under it. **Settings is the second icon from the right and the
+   last one is Power**: count carefully, and take a screenshot to read the label before every
+   Return. In the first walk-through seven presses from Notifications overshot onto Power; Left fixed
+   it. Never press Return while Power is selected.
+2. In Settings, **Network** then **View connection status** shows the connection type, the Wi-Fi band
+   in use, signal level, address settings, IP, gateway and DNS. Do not open "Configure Internet
+   connection", "Test Internet connection" or anything that changes an address.
+3. **Storage**, then **System Storage**, lists applications, captures, saved data and **free space**
+   (the first screen shows "free / total" in a way that is easy to misread; the second screen, with the
+   categories, states the free space plainly).
+4. The stock Settings list has no entry for SMB, NFS, FTP or any other network share: a console without
+   a homebrew enabler cannot read a library on the LAN by itself. Reading one needs software on the
+   console that is outside this skill (see the homebrew notes in the user's private vault).
+5. Leave through BackSpace until the function bar, press Down to return to the game row, and close
+   chiaki-ng as described above.
 
 ## Rules
 - Look, do not change. Do not toggle a setting, start a download, sign in or out, or open
