@@ -3,6 +3,20 @@
 All notable changes to this repo are recorded here. Entries explain why a
 change was made, not just what changed — the diff already shows what.
 
+## 2026-12-04 — make the config usable from OpenCode without a second copy
+
+When Claude Code credits run out, the owner switches to OpenCode on a free model. OpenCode
+reads `CLAUDE.md` and skills from `~/.claude`, but not agents or slash commands, and their
+frontmatter (`tools: Read, Grep`, `model: sonnet`) is not valid OpenCode config, so linking
+them would have been unreliable and converting them would have meant maintaining two versions.
+Instead one small file, `opencode/claude-compat.md`, tells OpenCode to read the originals under
+`~/.claude` and follow them as instructions, dropping the Claude-only fields. Checked by asking
+OpenCode which files `/plan` leads it to: it read `commands/plan.md`, then `agents/planner.md`.
+It is wired through `instructions` in `opencode.jsonc`, not a global `AGENTS.md`, because a
+global `AGENTS.md` would stop OpenCode falling back to `~/.claude/CLAUDE.md`. The cost: agents
+run as instructions in the main session rather than as real subagents, so read-only is by
+compliance, not enforced. `install.py` is unchanged; the README says how to link the file.
+
 ## 2026-12-03 — ship `headset-connected.sh` with the Voice section
 
 The Voice section of `CLAUDE.md` tells Claude to speak only when a headset is the default audio

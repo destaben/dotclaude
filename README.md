@@ -73,6 +73,24 @@ Personal overrides (API keys, local-only permissions) go in that project's
 See `docs/pipeline.md` for the prose walkthrough and `docs/references.md` for
 what was adapted from [awesome-copilot](https://github.com/github/awesome-copilot).
 
+## Using this config from OpenCode
+
+[OpenCode](https://opencode.ai) already reads `~/.claude/CLAUDE.md` and `~/.claude/skills/`, but
+not Claude Code agents or slash commands. Rather than keep a second copy of them,
+`opencode/claude-compat.md` is one short instruction file that tells OpenCode to read
+`~/.claude/commands/<name>.md` and `~/.claude/agents/<name>.md` directly and to ignore the
+Claude-only frontmatter (`model`, `effort`). It is not installed by `install.py`, which only
+manages `~/.claude`. Link it and list it under `instructions` in `~/.config/opencode/opencode.jsonc`:
+
+```
+ln -s "$PWD/opencode/claude-compat.md" ~/.config/opencode/claude-compat.md
+# opencode.jsonc: { "instructions": ["~/.config/opencode/claude-compat.md"] }
+```
+
+Do not create a global `~/.config/opencode/AGENTS.md` for this: its presence stops OpenCode
+falling back to `~/.claude/CLAUDE.md`. Agents there are followed as instructions, not run as
+real subagents, so a read-only agent stays read-only by the model's compliance, not by a block.
+
 ## GitHub PR review and templates
 
 `.github/workflows/claude-pr-review.yml` (this repo's own CI — project
