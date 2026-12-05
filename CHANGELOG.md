@@ -9,9 +9,35 @@ Getting a console's screen and controls into a Claude session took trial and err
 lose: the stream window cannot be captured or driven in the background, and key presses shorter than
 about 0.15 s are silently dropped, so a first attempt looks like "nothing works". The new skill records
 the working path (UDP 987 discovery, chiaki-ng registration with a PIN and a PSN sign-in done by the
-user, full-screen control for the stream, `hold_key` for every key) and lists what was and was not
-verified. It is public and holds no console, address or account data. It is look-only by rule: no
-setting is changed unless the user asks for that exact change.
+user, full-screen control for the stream, `hold_key` for every key) and says which parts came from one
+author's run rather than a repeatable check. It is public and holds no console, address or account
+data. It looks by default and changes the console only when the user asks for that exact change.
+
+## 2026-12-04 — one shared memory for Claude Code and OpenCode
+
+Memory kept by one tool was invisible to the other, so switching when credits ran out meant
+re-explaining things that only existed as memory. Claude Code already stores memory as markdown
+under `~/.claude/projects/<dir>/memory/` (an index, `MEMORY.md`, plus one file per memory). Rather
+than give OpenCode its own store, `opencode/claude-compat.md` now tells it to read and write that
+same directory, with the same file format, index line and duplicate/stale rules, so there is one
+source and both tools append to it. The directory name is derived from the working directory
+(non-alphanumeric characters become `-`), and an existing matching directory is reused. The cost:
+OpenCode follows the format by instruction, not by code, so a malformed memory is possible; the
+rule to re-read a file before editing it is how two tools avoid overwriting each other.
+
+## 2026-12-04 — make the config usable from OpenCode without a second copy
+
+When Claude Code credits run out, the owner switches to OpenCode on a free model. OpenCode
+reads `CLAUDE.md` and skills from `~/.claude`, but not agents or slash commands, and their
+frontmatter (`tools: Read, Grep`, `model: sonnet`) is not valid OpenCode config, so linking
+them would have been unreliable and converting them would have meant maintaining two versions.
+Instead one small file, `opencode/claude-compat.md`, tells OpenCode to read the originals under
+`~/.claude` and follow them as instructions, dropping the Claude-only fields. Checked by asking
+OpenCode which files `/plan` leads it to: it read `commands/plan.md`, then `agents/planner.md`.
+It is wired through `instructions` in `opencode.jsonc`, not a global `AGENTS.md`, because a
+global `AGENTS.md` would stop OpenCode falling back to `~/.claude/CLAUDE.md`. The cost: agents
+run as instructions in the main session rather than as real subagents, so read-only is by
+compliance, not enforced. `install.py` is unchanged; the README says how to link the file.
 
 ## 2026-12-03 — ship `headset-connected.sh` with the Voice section
 

@@ -1,6 +1,6 @@
 ---
 name: ps4-ops
-description: See and drive a PlayStation 4 on the LAN from the Mac: discover it, register chiaki-ng Remote Play, view the screen and press buttons through computer use. Use when the user asks to look at, navigate or control their PS4 (menus, settings, a game), or to check what it shows.
+description: "See and drive a PlayStation 4 on the LAN from the Mac: discover it, register chiaki-ng Remote Play, view the screen and press buttons through computer use. Use when the user asks to look at, navigate or control their PS4 (menus, settings, a game), or to check what it shows."
 ---
 
 # PS4: discover, register, view and drive over the LAN
@@ -9,7 +9,15 @@ Remote Play (chiaki-ng) streams the console's screen to the Mac, and computer us
 This skill is public: it holds no addresses, MACs, account IDs, PINs or console names. Those live in the
 user's private vault and in chiaki-ng's own local config. Read them from there; ask if the vault is unknown.
 
-## What was verified (macOS, chiaki-ng 1.10.1, PS4 firmware 13.02, 2026-12-04)
+## Tool choice
+A PS4 has no shell or API on the LAN; the path is chiaki-ng's stream plus computer use
+(`mcp__computer-use__*`). Follow the `computer-use` skill's access flow: load the tools in one ToolSearch
+call (`query: "computer-use"`, `max_results: 30`), then `request_access` for `chiaki-ng` with a
+one-sentence reason. Prefer the background `app_*` tools; the stream is the exception (see "View and drive").
+
+## What was verified (author's run: macOS, chiaki-ng 1.10.1, PS4 firmware 13.02, 2026-12-04)
+These are one author's observations from a single run, not a check the repo can repeat. Re-check the
+firmware and chiaki-ng version before relying on exact labels, menu positions or key timings.
 - Discovery by UDP 987: works. Registration with a PIN and a PSN account ID: works. Streaming: works.
 - Navigating menus, opening entries and going back with the keyboard: works (see "Keys").
 - **Standby and wake: works, through chiaki-ng, not `playactor`.** In the stream, open the power
@@ -19,8 +27,8 @@ user's private vault and in chiaki-ng's own local config. Read them from there; 
   tile in chiaki-ng's main window while its state shows `standby`; it sends the wake request on its
   own, no extra command needed. The console answers discovery again within about 15-20 s, but the
   Remote Play session can sit on "Waiting for console..." for a further 30-60 s while the console
-  finishes booting: that is normal, not a failure. Past about 90 s stuck there, cancel (Escape, needs
-  full-screen control) and reconnect by clicking the tile again once its state shows `ready`.
+  finishes booting: that is normal, not a failure. Past about 90 s stuck there, quit chiaki-ng from
+  its menu bar (as in "Keys") and reconnect by clicking the tile again once its state shows `ready`.
 - **`playactor` standby/wake/login: blocked on this machine, do not pursue.** Every `playactor`
   command that needs device credentials (`login`, `standby`, start-app) re-execs itself with `sudo`
   on macOS and fails without a terminal, asking for the Mac's own password. Never supply it; that is
@@ -30,25 +38,49 @@ user's private vault and in chiaki-ng's own local config. Read them from there; 
 - **Not verified:** `playactor` start-app, and any game.
 
 ## Before anything
-- Tools: chiaki-ng (GitHub releases of `streetpea/chiaki-ng`; check the published SHA-256, the app is
-  Developer ID signed and notarized) and optionally `playactor` from npm in an isolated folder.
-  Downloading either needs the user's explicit yes.
+- Tools: chiaki-ng (GitHub releases of `streetpea/chiaki-ng`; compare the download against the
+  SHA-256 published with that release, and if no hash is published, stop and ask the user) and
+  optionally `playactor` from npm. For npm, pin the exact version and skip lifecycle scripts:
+  `npm install --ignore-scripts --prefix <dir> playactor@<exact version>`. A folder is not a sandbox;
+  `--ignore-scripts` is the protection. Downloading either needs the user's explicit yes.
 - Remote Play is LAN-only here. Never expose it to the Internet.
 - Never ask for, type or store the user's PSN password. The sign-in is the user's, in their own browser.
+- **The PSN redirect URL is a secret too:** it carries a one-use sign-in code. Never echo, log, store
+  or paste it into chat or a file; discard it once the account ID is fetched.
 
 ## Discover (read-only, no account)
-Broadcast `SRCH * HTTP/1.1\ndevice-discovery-protocol-version:00020020\n` to UDP port 987 and read the
-reply: `200 Ok` means on, `620 Server Standby` means rest mode. The reply gives the console name and
-`system-version` (hex: `13020001` is firmware 13.02). Run Python with `-I`.
+Broadcast `SRCH * HTTP/1.1\ndevice-discovery-protocol-version:00020020\n` to UDP port 987. `200 Ok`
+means on, `620 Server Standby` means rest mode; the reply also gives the console name and
+`system-version` (hex: `13020001` is firmware 13.02). A complete one-shot, run with Python in isolated
+mode:
+
+```bash
+python3 -I - <<'PY'
+import socket
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+s.settimeout(3)
+s.sendto(b"SRCH * HTTP/1.1\r\ndevice-discovery-protocol-version:00020020\r\n\r\n",
+         ("255.255.255.255", 987))
+try:
+    while True:
+        data, addr = s.recvfrom(2048)
+        print(addr[0], data.decode(errors="replace").strip())
+except socket.timeout:
+    print("no reply: console off, on another subnet, or Remote Play disabled")
+PY
+```
 
 ## Register chiaki-ng (the user must be present)
 1. The user opens the console's Settings, Remote Play connection settings, Add device. It shows an
    8-digit PIN that expires in a few minutes: work fast.
 2. In chiaki-ng, answer **No** to "connect to PSN" and to the Steam shortcut dialogs.
 3. Open the console tile, choose the firmware option (13.02 is "PS4 Firmware >= 8.0"), type the PIN.
-4. The PSN account ID: **PSN Login** copies a Sony login URL. The user pastes it in their browser,
-   signs in, and copies the full URL of the resulting (blank or error) page and sends it. Type that
-   URL into "Redirect URL", then **Get Account ID** and **Register**. The code in that URL is one-use.
+4. The PSN account ID: **PSN Login** opens a Sony login URL. The user signs in and, on the resulting
+   (blank or error) page, copies the full URL from the address bar and pastes it **straight into
+   chiaki-ng's "Redirect URL" field themselves** — not into chat. If the field is out of reach, the
+   agent may type it, but must not repeat, log or store it afterwards. Then **Get Account ID** and
+   **Register**. The code in that URL is one-use.
 5. A successful registration shows `Regist successfully received response`. The tile then says
    `registered`.
 
@@ -75,9 +107,8 @@ installs from a library on the LAN. All of it only reads.
 1. From the home screen press **Up** once: the function bar appears (notifications, friends, events,
    messages, party, profile, trophies, **Settings** (toolbox), power). Move **Right** along it; the
    label of the selected icon shows under it. **Settings is the second icon from the right and the
-   last one is Power**: count carefully, and take a screenshot to read the label before every
-   Return. In the first walk-through seven presses from Notifications overshot onto Power; Left fixed
-   it. Never press Return while Power is selected.
+   last one is Power**: do not count presses, take a screenshot and read the label before every
+   Return. Never press Return while Power is selected.
 2. In Settings, **Network** then **View connection status** shows the connection type, the Wi-Fi band
    in use, signal level, address settings, IP, gateway and DNS. Do not open "Configure Internet
    connection", "Test Internet connection" or anything that changes an address.
@@ -101,11 +132,11 @@ Cheat Menu (long-press Share, which only shows per-game cheats and has no other 
 - Path to the FTP toggle: Settings > ★ GoldHEN ★ > **Servers Settings** > **Enable FTP Server**
   (checkbox, toggled with Cross). The same screen also has Enable PayLoader Server (ELF/BIN over
   TCP/HTTP POST, port 9090) and KLog Server.
-- **The toggle persists in `config.ini` on console storage (`[FTPServer]` `Enabled = 1`), surviving a
-  reboot — only GoldHEN's own *loading* is lost on reboot, not its settings.** So once turned on once,
-  it should come back up already enabled the next time GoldHEN loads, no menu visit needed. Not yet
-  confirmed across a real reboot (2026-12-04): read straight from `config.ini` right after toggling it,
-  not observed live after a reboot.
+- **The toggle is written to `config.ini` on console storage (`[FTPServer]` `Enabled = 1`), so it
+  should survive a reboot — only GoldHEN's own *loading* is lost on reboot, not its settings.** Not
+  yet confirmed across a real reboot (2026-12-04): the claim comes from reading `config.ini` right
+  after toggling, not from a live reboot. Once on, it should come back up already enabled the next
+  time GoldHEN loads; check with a `LIST` instead of assuming it.
 - The FTP server (GoldHEN v2.2 as last seen) takes **anonymous login, no password**, and its root is
   the **real PS4 filesystem root** — not sandboxed to a safe subfolder. Always target a path under
   `/data/`, `/user/` or `/mnt/usb` (if a drive is mounted); never write loose files at the bare root.
@@ -115,6 +146,11 @@ Cheat Menu (long-press Share, which only shows per-game cheats and has no other 
 - Host and port: read from the owner's private vault (`hosts/ps4.md`), never hardcoded here.
 
 ### Basic FTP commands (curl, no extra client needed)
+**Read before writing:** the server's root is the real filesystem and these commands have no undo.
+Write, overwrite, delete or rename only the exact path the user named, confirm that path back to them,
+and `LIST` the directory first. Before overwriting or deleting, `RETR` the existing file to a local
+backup and say where it is. If any of that is unclear, stop and ask.
+
 With `$HOST` and `$PORT` read from the vault:
 - **List a directory:** `curl -s ftp://$HOST:$PORT/data/`
 - **Download a file:** `curl -s -o local-name ftp://$HOST:$PORT/data/remote-name`
@@ -127,8 +163,13 @@ With `$HOST` and `$PORT` read from the vault:
   change it locally, re-upload to the same path to overwrite): `curl -s -Q "RNFR /data/old" -Q "RNTO /data/new" ftp://$HOST:$PORT/`
 
 ## Rules
-- Look, do not change. Do not toggle a setting, start a download, sign in or out, or open
-  Initialization, network or system-software-update screens unless the user asked for that exact change.
+- Look by default. Change the console only when the user asked for that exact change: registration,
+  standby/wake, quitting the stream, the FTP toggle, or a file operation they named. Never toggle a
+  setting, start a download, sign in or out, or open Initialization, network or system-software-update
+  screens on your own.
+- Treat the PSN redirect URL and its one-use code as a secret: never log, store or paste it.
+- File writes: only the exact path the user named, after `LIST` and a local `RETR` backup, with the
+  path confirmed.
 - A screenshot of the console may show the user's name, friends and purchases: do not copy it into a
   repository or an issue.
 - Report what was verified and what was not.
