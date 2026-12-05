@@ -3,6 +3,16 @@
 All notable changes to this repo are recorded here. Entries explain why a
 change was made, not just what changed — the diff already shows what.
 
+## 2026-12-04 — `ps4-ops`: see and drive a PS4 from the Mac
+
+Getting a console's screen and controls into a Claude session took trial and error that is easy to
+lose: the stream window cannot be captured or driven in the background, and key presses shorter than
+about 0.15 s are silently dropped, so a first attempt looks like "nothing works". The new skill records
+the working path (UDP 987 discovery, chiaki-ng registration with a PIN and a PSN sign-in done by the
+user, full-screen control for the stream, `hold_key` for every key) and says which parts came from one
+author's run rather than a repeatable check. It is public and holds no console, address or account
+data. It looks by default and changes the console only when the user asks for that exact change.
+
 ## 2026-12-04 — one shared memory for Claude Code and OpenCode
 
 Memory kept by one tool was invisible to the other, so switching when credits ran out meant
