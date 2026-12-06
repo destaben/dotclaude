@@ -17,6 +17,25 @@ matches the pin. Before the first command, read the version-matched guide:
 Where the guide's session example (`export AGENT_BROWSER_SESSION=...`)
 differs from the session rule below, follow this skill.
 
+## Linux, and the sibling `agent-desktop` (verified 2026-12-06, Fedora 44, GNOME on Wayland)
+- **Install without root or sudo:** download the official Node LTS tarball, check it against the `SHASUMS256.txt` of the same
+  release, unpack to `~/.local/node`, then
+  `npm install -g --prefix ~/.local --ignore-scripts agent-desktop@1.2.0 agent-browser@0.41.0` and `agent-browser install`.
+  `--ignore-scripts` keeps install scripts off (the CLI then runs through its Node launcher, about 125 ms slower per call).
+  Put `~/.local/node/bin` and `~/.local/bin` on `PATH`.
+- **A sandboxed agent (OpenCode in a Flatpak) cannot see the session's accessibility bus or display.** Run both tools on the
+  host: `flatpak-spawn --host env PATH=$HOME/.local/node/bin:$HOME/.local/bin:/usr/bin agent-browser ...`.
+  `agent-browser --session <name> open <url>` and `close` worked; `session list` must read "No active sessions" at the end.
+- **`agent-desktop` (accessibility-tree computer use) on this setup:**
+  - works on GTK apps (GNOME Calculator: `launch`, `snapshot -i --compact`, `click @snapshot:eN`, `press`, `wait`, `close-app --force`);
+  - first run `agent-desktop status`: an empty `supported_surfaces` means the bus did not answer, not an empty desktop;
+  - refs look like `@s1abc:e7` and die with the snapshot: always take a fresh one after the UI changes;
+  - **sees nothing of Qt/QML Flatpak apps such as chiaki-ng**, and refuses pointer input, `focus-window` and polite `close-app`
+    on Wayland (`ACTION_NOT_SUPPORTED`; `close-app --force` kills the process);
+  - `screenshot` fails with `display_mapping` on a multi-monitor Wayland layout: use the portal helper in `ps4-ops/scripts/gnome_shot.py`;
+  - for drawn UIs (games, streams, Qt without a11y) use `ps4-ops/scripts/gnome_keys.py` and `gnome_mouse.py` plus screenshots.
+- The pin is 0.41.0 on purpose; 0.41.1 exists. Bump it deliberately after reading the release.
+
 ## Defaults
 - Use your own named session for the whole task, never the shared default
   one. Pick a unique name once (e.g. `task-$RANDOM$RANDOM`, so parallel

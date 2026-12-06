@@ -3,6 +3,23 @@
 All notable changes to this repo are recorded here. Entries explain why a
 change was made, not just what changed — the diff already shows what.
 
+## 2026-12-06 — ps4-ops and browser-ops learn Linux (GNOME on Wayland), with named shortcuts to every Settings screen
+
+The PS4 skill assumed a Mac with a computer-use tool. On a Fedora laptop (GNOME 50, Wayland, two monitors, the agent inside a
+Flatpak) none of that exists, and measuring what does work changed the instructions: `agent-desktop` cannot see chiaki-ng's
+QML interface at all (three accessibility settings tried), refuses the pointer on Wayland and fails `screenshot` with
+`display_mapping` on two monitors, and the console drops any key shorter than about 0.15 s. The skill now ships small helpers
+(`gnome_shot.py`, `gnome_keys.py`, `gnome_mouse.py`) built on the portal and Mutter RemoteDesktop, a `ps4_view.sh` that sends keys
+and returns a cropped picture, and `ps4_go.sh`, which jumps to a named screen (`network-status`, `power-rest`, `auto-downloads`,
+`storage-system`, ...). It is read-only by construction: it never presses Cross on a checkbox, on Power or on
+Initialization, and the aim is anchored (Back presses, far-left of the function bar, Up 24 times) so it does not depend on where the
+console remembered the cursor. Every destination was run on a real console and its title checked on a contact sheet; the first pass lost keys at 0.35 s between presses, so the default is now 0.5 s. Two things are absent on purpose: Add Device (the console refuses it during Remote Play) and the System Software Update screen (a standing owner rule says the console is never updated). The skill also records the
+Settings map of firmware 13.02 and why registration failed twice before working: the console answers it only while "Add Device" is on
+screen. The pointer helper aims from the bottom-left corner on purpose, because the top-left is GNOME's hot corner. `browser-ops`
+gets the root-free install of Node, `agent-browser` and `agent-desktop`, and the rule to run them on the host from a sandbox.
+`tests/test_ps4_ops_scripts.py` replaces the key sender with a recorder, so the key sequences are tested without a display, and it
+was checked to fail when a menu position is wrong.
+
 ## 2026-12-06 — an OpenCode delegation ladder with verification
 
 When Claude Code credits run out the owner moves to OpenCode's free models, and those small models
