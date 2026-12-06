@@ -39,7 +39,10 @@ stated that day; it is the provider's statement, not something verified here.
 - A rung that falsely reports "done" is only caught if the orchestrator verifies the diff and runs
   the acceptance command; a task with no runnable check is not delegable.
 - The first two rungs are free models used only for non-sensitive code; sensitive work starts at
-  rung 3 or 4 and design or secrets work stays with the orchestrator.
+  rung 3 or 4 and design or secrets work stays with the orchestrator. Rung 4 (Haiku through
+  OpenCode Zen) is acceptable for sensitive code without secrets: the OpenCode Console privacy page
+  states 30-day retention under Anthropic's data policy and no training use. The owner accepted
+  that on 2026-12-06; it is the provider's statement and has to be re-read if it changes.
 - Zero retention for the free rungs is the provider's claim at benchmark time. It has to be
   re-checked when free models rotate, which happens roughly monthly; only that agent's `model:`
   line changes then.

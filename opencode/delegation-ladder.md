@@ -42,7 +42,9 @@ orchestrator.
 Rungs 1 and 2 run on free models and get only non-sensitive code. Design work and anything that
 touches secrets is never delegated: it stays with the orchestrator. Other sensitive work (for
 example security-sensitive code that holds no secrets) skips rungs 1 and 2 and starts at rung 3
-or 4.
+or 4. Rung 4 goes through OpenCode Zen to Anthropic's API: the OpenCode Console privacy page says
+those requests are retained for 30 days under Anthropic's data policy and not used for training,
+which the owner accepted for sensitive code without secrets (2026-12-06).
 
 Zero retention for rungs 1 and 2 is what those providers declared at the time of the benchmark
 (2026-12-06). Other free models may train on submitted data, so do not add other free models to
