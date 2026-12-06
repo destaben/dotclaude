@@ -101,7 +101,7 @@ picture checked on 2026-12-06. Counts that look odd (`back*6`, `left*10 right*8`
 console remembered the cursor.
 
 Reference pictures: the owner keeps a picture of every screen in their private vault, named after the `ps4_go.sh` destination, so "where is X"
-can be answered by opening that file before touching the console (ask for the vault path; it is not in this repo).
+can be answered by opening that file before touching the console (ask the person for the vault path; the pictures are never part of the skill).
 
 **Focus check:** keys go to whichever window is active, not to chiaki-ng. If the person may have clicked elsewhere, a run of Back presses
 can land in their terminal. Look at the last picture first, and after each run confirm the console really moved; if the screen did not
