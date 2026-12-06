@@ -1,6 +1,6 @@
 ---
 name: ps4-ops
-description: "See and drive a PlayStation 4 on the LAN from the Mac: discover it, register chiaki-ng Remote Play, view the screen and press buttons through computer use. Use when the user asks to look at, navigate or control their PS4 (menus, settings, a game), or to check what it shows."
+description: "See and drive a PlayStation 4 on the LAN from a Mac (computer use) or a Linux GNOME/Wayland PC (bundled scripts): discover it, register chiaki-ng Remote Play, view the screen, press buttons, and jump straight to Settings screens by name (network, power, automatic downloads, storage, Remote Play PIN). Use when the user asks to look at, navigate or control their PS4 (menus, settings, a game), or to check what it shows."
 ---
 
 # PS4: discover, register, view and drive over the LAN
@@ -10,10 +10,98 @@ This skill is public: it holds no addresses, MACs, account IDs, PINs or console 
 user's private vault and in chiaki-ng's own local config. Read them from there; ask if the vault is unknown.
 
 ## Tool choice
+**On Linux (GNOME/Wayland) there is no computer-use tool: go to "Linux (GNOME on Wayland)" and "Settings map" below.**
 A PS4 has no shell or API on the LAN; the path is chiaki-ng's stream plus computer use
 (`mcp__computer-use__*`). Follow the `computer-use` skill's access flow: load the tools in one ToolSearch
 call (`query: "computer-use"`, `max_results: 30`), then `request_access` for `chiaki-ng` with a
 one-sentence reason. Prefer the background `app_*` tools; the stream is the exception (see "View and drive").
+
+## Linux (GNOME on Wayland): the same job without computer use
+Verified 2026-12-06 on Fedora 44, GNOME on Wayland, chiaki-ng 1.10.1 (Flatpak), PS4 firmware 13.02. If the
+session is on a Mac, ignore this section. Everything here runs on the **host**: from a sandboxed agent
+(OpenCode's Flatpak) prefix commands with `flatpak-spawn --host`.
+
+What works, what does not, and why (measured, not guessed):
+- **`agent-desktop` cannot read chiaki-ng's buttons.** Its UI is QML inside a Flatpak and publishes no accessibility tree
+  (tried `QT_ACCESSIBILITY=1`, `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` and `--talk-name=org.a11y.Bus`: still absent from
+  `list-apps`). It does work for GTK apps. Do not spend time on it for chiaki-ng, and the stream is video anyway.
+- **Keys:** `agent-desktop press` goes through Mutter and works in GTK apps, but a key shorter than about 0.15 s is lost by the
+  console and by chiaki-ng. Use `scripts/gnome_keys.py`, which holds each key 0.22 s (Mutter RemoteDesktop, no consent dialog;
+  GNOME shows its orange remote-control indicator while it runs).
+- **Pointer:** `agent-desktop` refuses it on Wayland. `scripts/gnome_mouse.py X Y [click|rclick]` moves relatively from the
+  bottom-left corner of the left monitor, **not the top-left, which is GNOME's hot corner and opens the Activities overview**.
+  Set `GNOME_LEFT_MONITOR_H` to that monitor's height (default 1440).
+- **Screenshots:** `agent-desktop screenshot` fails with `display_mapping` on a two-monitor layout. `scripts/gnome_shot.py OUT.png`
+  asks the portal for the whole desktop. The first call shows a GNOME dialog ("Allow applications to take screenshots?")
+  that only the person can answer; answer Allow once. Never loop on it while the dialog is open.
+- **Focus:** you cannot read which window is active (`GetWindows` is denied). Give chiaki-ng the focus with one mouse click on
+  an empty part of its window, and check with a screenshot before any key that matters. If the agent's own window had the
+  focus, keys would land in its prompt box.
+- **chiaki-ng window opens cut off** (a narrow window sized from the portrait monitor). Harmless: use the keyboard, or click
+  what is visible. "Add Manual Host" is partly hidden; the console's own tile is enough.
+- Never send **Escape** to the stream (it reaches the console, see "View and drive") and never close the stream with
+  `agent-desktop close-app` (Wayland has no polite close: it needs `--force`, which kills the process).
+
+Helpers in `scripts/` (all take no personal data; see each file's header):
+| File | Purpose |
+|------|---------|
+| `gnome_shot.py OUT.png` | whole-desktop screenshot through the portal |
+| `gnome_mouse.py X Y [click\|rclick]` | aim and click without the hot corner |
+| `gnome_keys.py KEY...` | held key presses: `up down left right return back`, `key*N`, `sleep:N` |
+| `ps4_view.sh [KEY...]` | send keys, then save a cropped picture of the stream to `$PS4_OUT/view.png` |
+| `ps4_go.sh DEST` | jump to a named console screen (`--list` prints them), read-only |
+
+Calibrate `PS4_CROP` once: run `ps4_view.sh` with no keys, look at `$PS4_OUT/full.png` and set `PS4_CROP=WxH+X+Y` to the
+stream's rectangle. Keep `GAP` at 0.5 s or more between keys: at 0.35 s a long run of Downs lost keys (Network opened "Settings", Sound opened "Devices") and
+the same destinations were right at 0.5 s.
+
+Start the stream on Linux: click the console's tile (a single click opened it here), wait about 12 s, screenshot. If the console
+is not registered, the same click shows "Registration Type": answer **No** (manual PIN); **Yes** tries PSN automatic registration.
+
+### Registering over Linux (what failed first and why)
+1. Account ID without pasting a secret URL into chat: `flatpak run --command=psn-account-id io.github.streetpea.Chiaki4deck`
+   in the person's own terminal. They sign in with their browser and paste the redirect URL **into that terminal**; it prints
+   the Account ID (short base64, ends in `=`, safe to share). The `code=` in the redirect URL is single use and secret.
+2. **Open "Add Device" on the console itself, not through the stream**: during Remote Play the console refuses it ("No se puede utilizar esta
+   función durante el Uso a distancia"), so `ps4_go.sh` has no such destination and the person presses the buttons. **The console only answers registration while "Add Device" is open on screen**, and it closes by itself after a few minutes.
+   Symptom: `Regist timed out waiting for search response` / the console shows CE-35398-8. A PIN that arrives late fails the
+   same way. Do it in this order, fast: PIN on screen → check `python3 -I` UDP probe to port 9295 answers → type the PIN →
+   Register. Two earlier attempts here failed on a screen that had already closed, not on the PIN.
+3. The registration is LAN only. It needs no internet on the console, so a router block that cuts the console from the
+   internet does not stop it.
+
+## Settings map (firmware 13.02, Spanish UI, verified 2026-12-06)
+Settings list, top to bottom (no wrap; press Up 24 times to reach the top, then Down N-1):
+1 Guía del usuario · 2 Datos del dispositivo/Salud y seguridad · 3 Accesibilidad · 4 Gestión de cuentas ·
+5 Control paterno · 6 Ajustes de acceso · **7 Red** · 8 Notificaciones · 9 Dispositivos · **10 Almacenamiento** · 11 Temas ·
+12 Gestión de datos guardados · 13 Sonido y pantalla · **14 Actualización del software del sistema** · 15 Uso compartido y
+transmisiones · 16 Ajustes de conexión de la aplicación móvil · **17 Uso a distancia** · 18 Reproducción de vídeo ·
+**19 Fecha y hora** · 20 Idioma · **21 Ahorro de energía** · **22 Sistema** · 23 Inicialización.
+With GoldHEN loaded an extra "★ GoldHEN ★" entry sits **first**, so every index below shifts by one: count it.
+
+| Where | What is there | Careful |
+|-------|---------------|---------|
+| Red (7) | 1 Conectarse a Internet · 2 Configurar conexión · 3 Probar conexión · 4 Estado de los servicios PSN · 5 Ver estado de conexión (IP, banda, señal, DNS, MAC) | the cursor starts on item 1, a **checkbox**: a stray Cross turns the console's internet off |
+| Almacenamiento (10) → Almacenamiento del sistema | apps, captures, saved data, themes and **Espacio libre** | the first screen's "x GB / total" is easy to misread; read the second |
+| Fecha y hora (19) | date/time, time zone, automatic DST, formats | |
+| Uso a distancia (17) | 1 Activar (checkbox) · 2 PS Vita (checkbox) · 3 **Añadir dispositivo** (shows the PIN) · 4 Historial | Add Device is refused while a Remote Play stream is open: open it on the console itself |
+| Ahorro de energía (21) | 1 Hora para apagar · 2 **Funciones disponibles en modo de reposo** · 3 Apagado de mandos | |
+| ... > funciones en reposo | USB power · **Mantenerse conectado a Internet** · **Habilitar encendido de PS4 desde la red** · Mantener aplicación suspendida | rest mode and wake-over-LAN depend on these |
+| Sistema (22) | 1 Información del sistema (firmware, IP, MACs) · 2 **Descargas automáticas** · voz · límite de contenido · HDMI link · HDCP · informes de errores · copia de seguridad · transferir datos | |
+| ... > Descargas automáticas | Contenido destacado · **Archivos de actualización del software del sistema** (+ Permitir reinicio, greyed once the parent is off) · **Archivos de actualización de la aplicación** | all four are checkboxes; "Permitir reinicio" cannot be selected when the system one is off, so Down from the system row lands on it, one more Down reaches the app row |
+| Actualización del software (14) | the manual update screen | never press Cross there: it starts an update |
+| Inicialización (23) | reset options | never open from automation |
+
+Home screen: the **function bar** opens with Up. Left to right: PlayStation Plus, Notifications, Events, Calendar, Messages,
+Party, Profile, Trophies, **Settings (9th)**, **Power (10th, last)**. Never press Cross on Power. The app row starts with
+PlayStation Store, then What's New, Web browser, **RetroArchV (4th)**, then games and media apps. Cross on a tile launches it.
+
+`scripts/ps4_go.sh --list` has one destination per row above. Every destination was run against the real console and its
+picture checked on 2026-12-06. Counts that look odd (`back*6`, `left*10 right*8`) exist so the path never depends on where the
+console remembered the cursor.
+
+Mistake worth remembering: from "System storage" (second screen) **two** Back presses reach Settings, three leave to the home
+screen, and the rest of a longer key sequence then runs on the home screen. Count the screens or anchor with `ps4_go.sh`.
 
 ## What was verified (author's run: macOS, chiaki-ng 1.10.1, PS4 firmware 13.02, 2026-12-04)
 These are one author's observations from a single run, not a check the repo can repeat. Re-check the
@@ -163,6 +251,17 @@ With `$HOST` and `$PORT` read from the vault:
   change it locally, re-upload to the same path to overwrite): `curl -s -Q "RNFR /data/old" -Q "RNTO /data/new" ftp://$HOST:$PORT/`
 
 ## Rules
+- **Router rules for the console (`block_ps4_out`, `block_ps4_in`): always ask the owner before turning either one off OR on, every
+  single time**, even if an earlier turn or an earlier session approved it. Approval does not carry over. Say which rule, the exact
+  command and its undo, take a backup first, wait for an explicit yes, then verify afterwards that the state held (nft rule count,
+  `uci get ... enabled` again after about 45 s). Never delete the rules, only set `enabled`. Owner rule, 2026-12-06.
+- **NEVER update the console's system software, under any circumstances, even if the user asks for it in the moment.** The owner
+  set this rule on 2026-12-06: firmware 13.02 cannot be downgraded and an update would end the exploit path for good. Do not start,
+  confirm, download or install a system update from any screen (Settings > System Software Update, a "Software updates are
+  ready" prompt, Safe Mode, USB update, Automatic downloads boxes, a game that demands one). Do not tick the two update boxes in
+  Settings > System > Automatic downloads. If asked, refuse, quote this rule, and tell the owner to do it by hand on the console if they
+  really want it; changing this rule needs an edit of this file by the owner, not a chat message. If an update prompt appears, back out
+  with Circle ("Cancelar"/"No") and report it.
 - Look by default. Change the console only when the user asked for that exact change: registration,
   standby/wake, quitting the stream, the FTP toggle, or a file operation they named. Never toggle a
   setting, start a download, sign in or out, or open Initialization, network or system-software-update
