@@ -50,6 +50,15 @@ Helpers in `scripts/` (all take no personal data; see each file's header):
 | `gnome_keys.py KEY...` | held key presses: `up down left right return back`, `key*N`, `sleep:N` |
 | `ps4_view.sh [KEY...]` | send keys, then save a cropped picture of the stream to `$PS4_OUT/view.png` |
 | `ps4_go.sh DEST` | jump to a named console screen (`--list` prints them), read-only |
+| `ps4_chord.py SECS KEY...` | hold several keys at once (Escape held 0.5 s = PS button / Quick Menu) |
+| `ps4_combo.py` | dpad-touch emulation (L1+R1+Up toggles it) and touchpad click, keyboard only |
+| `ps4_probe.py`, `gnome_drag.py` | measure the touchpad/cursor; drag helper |
+| `ps4_retroarch_mirror.sh fetch\|cfg` | RetroArch-only internet: LAN mirror of the core/asset updater, URLs set in `retroarch.cfg` (env vars, no addresses here) |
+| `ps4_autojb_patch.py INDEX.html` | autostart block for a self-hosted WebKitty page (sets its auto-JB checkbox once) |
+
+Verified 2026-12-06 on the owner's console (firmware 13.02): GoldHEN loads from WebKitty; RetroArch-PS4 v0.1.8 (1.22.2)
+runs the gpSP core with a GBA test ROM; the Core Downloader lists cores from the LAN mirror; closing RetroArch from the
+console gives CE-34878-0 (documented, harmless). Rest mode silences the LAN (no UDP 987 reply, no ping).
 
 Calibrate `PS4_CROP` once: run `ps4_view.sh` with no keys, look at `$PS4_OUT/full.png` and set `PS4_CROP=WxH+X+Y` to the
 stream's rectangle. Keep `GAP` at 0.5 s or more between keys: at 0.35 s a long run of Downs lost keys (Network opened "Settings", Sound opened "Devices") and
