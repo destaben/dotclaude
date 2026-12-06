@@ -7,7 +7,7 @@ Only what the Core Downloader lists. Checked against `cores.prx0.com/.index-exte
 | System | Core on the mirror | Status |
 |---|---|---|
 | GBA | `gpsp_libretro`, `mednafen_gba_libretro`, `gambatte` (GB/GBC only) | gpSP tested with a GBA test ROM: "Hello world!" |
-| PS1 | `pcsx_rearmed_libretro`, `mednafen_psx_hw_libretro` | Core files uploaded to `/data/retroarch/cores/`; test pending (desktop locked) |
+| PS1 | `pcsx_rearmed_libretro`, `mednafen_psx_hw_libretro` | Cores load ("PCSX-ReARMed r26" footer). The side-loaded `.exe` does not show in RetroArch's file browser (see Blockers). Not played yet. |
 | PS2 | none | not on the mirror; see the standalone option below |
 | Wii / GameCube | none | not on the mirror; see DolphinPS4 below |
 
@@ -17,8 +17,9 @@ to refresh it.
 ## Standalone emulators (not RetroArch)
 
 - **DolphinPS4 v04.20** (`iHaiDeeZ/DolphinPS4`, pkg, 206 897 152 bytes, SHA-256 `32512864…92e0ec`, checked against the
-  GitHub asset digest). GameCube and Wii. Uploaded to `/data/pkg/` with `ps4_install_pkg.sh`; the install itself is a
-  console step (Package Installer). Status: pkg uploaded, install pending.
+  GitHub asset digest). GameCube and Wii. Installed (`/user/app/DLPH00010`). Tested: the GameCube test `.dol` runs
+  (the test screen with the FPS counter appears) and the Wii test `.dol` runs ("Wii version" on screen). Library
+  path: `/data/DolphinPS4/games/`; press Square to refresh the library.
 - **PS4SX2** (`iHaiDeeZ/PS4SX2`), a PCSX2 port for PS2. The README names `IV0000-PCSX00002_00-PCSX2PS4.pkg`, but the repo
   publishes no release asset: the pkg has to be built from source (`ps4/build-ps4.sh package`). It also needs the owner's
   own PS2 BIOS (`/data/PCSX2/bios/`) and the owner's own games. Blocked on those inputs; nothing from the owner yet.
@@ -41,3 +42,9 @@ to refresh it.
   be sent until the owner unlocks it. Navigation to RetroArch, Package Installer and the tests needs that unlock.
 - PS2 needs the owner's BIOS and games; nothing can be tested without them.
 - The Brewology store returns 403 to the sandbox; packages are fetched from their GitHub releases instead.
+- PS1 side-load: RetroArch's file browser hides files whose extension is not in the loaded core's list. The test file
+  was first named `SpuTest.ps-exe` (extension `ps-exe`, not `exe`), and the `.exe` copy still does not show, even in
+  `roms/` and under File Browser, while the core is loaded. The core `.info` files for both PS1 cores were uploaded.
+  Next step: turn off the browser's extension filter in RetroArch's settings, or use a disc image (`.cue`/`.bin`).
+- Itemzflow: not installed (no published pkg).
+- Square key: chiaki's Square is Key_Backslash; `ps4_chord.py` accepts `square`.

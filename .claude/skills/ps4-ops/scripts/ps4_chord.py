@@ -21,7 +21,8 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 SYMS = {"up": 0xff52, "down": 0xff54, "left": 0xff51, "right": 0xff53,
-        "return": 0xff0d, "back": 0xff08, "tab": 0xff09, "escape": 0xff1b}
+        "return": 0xff0d, "back": 0xff08, "tab": 0xff09, "escape": 0xff1b,
+        "square": ord("\\")}  # DualShock Square = Key_Backslash in chiaki-ng's default mapping
 
 
 def sym(key):
