@@ -34,6 +34,14 @@ differs from the session rule below, follow this skill.
     on Wayland (`ACTION_NOT_SUPPORTED`; `close-app --force` kills the process);
   - `screenshot` fails with `display_mapping` on a multi-monitor Wayland layout: use the portal helper in `ps4-ops/scripts/gnome_shot.py`;
   - for drawn UIs (games, streams, Qt without a11y) use `ps4-ops/scripts/gnome_keys.py` and `gnome_mouse.py` plus screenshots.
+- **Flows checked on 2026-12-06 (host, GNOME 50 Wayland):** search page, `snapshot -i -c` and screenshot with `agent-browser`;
+  `agent-browser read <url>` returns a page as text without launching Chrome (cheapest); `agent-desktop` clipboard set/get/clear;
+  Text Editor: `launch`, `wait --window`, `find --role textfield`, `type <ref> <text>` (reported `not_verified`: read it back with `get`);
+  `notify-send`; `wpctl get-volume`. A helper that runs on the host cannot see the sandbox's `/tmp`: write under `~/.cache/<task>/`
+  and delete it afterwards.
+- **Window focus on Wayland:** nothing reads the active window until a window-list extension is loaded. The Window Calls extension
+  (extensions.gnome.org/extension/4724, D-Bus `org.gnome.Shell.Extensions.Windows`: List, Details, Move, Resize, Close...) fills that gap, but
+  it is third-party code inside the shell and a new extension loads only after logging out. Read its code and ask the owner first.
 - The pin is 0.41.0 on purpose; 0.41.1 exists. Bump it deliberately after reading the release.
 
 ## Defaults

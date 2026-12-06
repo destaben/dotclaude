@@ -3,6 +3,16 @@
 All notable changes to this repo are recorded here. Entries explain why a
 change was made, not just what changed — the diff already shows what.
 
+## 2026-12-06 — codebase-memory-mcp on Linux, and the common desktop flows measured
+
+`codebase-memory-ops` assumed the connector just exists. Installing it on a Fedora laptop where the agent runs inside a Flatpak
+showed why that is not enough: the default Linux build segfaults (exit 139) in the sandbox because its libc differs, while the
+`-portable` static build runs in the sandbox and on the host. The skill now records the checksum-verified, installer-free install
+(keeping decision 0004: nothing is written into `~/.claude`), the two registrations (Claude Code and OpenCode) and a stdin smoke test.
+`browser-ops` records which everyday flows were run end to end (search and screenshot, `read` as the cheapest page fetch, clipboard,
+a GTK text editor, notifications), the trap that host helpers cannot see the sandbox's `/tmp`, and that reading the active window on
+Wayland needs a window-list extension, which is third-party shell code that loads only after a new login, so it needs the owner's yes.
+
 ## 2026-12-06 — ps4-ops and browser-ops learn Linux (GNOME on Wayland), with named shortcuts to every Settings screen
 
 The PS4 skill assumed a Mac with a computer-use tool. On a Fedora laptop (GNOME 50, Wayland, two monitors, the agent inside a
