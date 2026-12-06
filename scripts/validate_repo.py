@@ -40,6 +40,10 @@ REQUIRED_RELEASE_STEPS = (
 )
 RELEASE_STEP_RE = re.compile(r"^(\d+)\. \*\*(.+?)\.?\*\*", re.MULTILINE)
 
+# Local model servers have no business on the OpenCode delegation ladder: the
+# 2026-12-06 benchmark showed no tool use on them (decision 0005).
+LOCAL_PROVIDERS = ("ollama", "lmstudio", "vllm", "llamacpp", "llama.cpp", "local")
+
 
 def fail(errors: list, message: str) -> None:
     errors.append(message)
@@ -156,6 +160,41 @@ def check_release_step_order(errors: list, repo_root: Path) -> None:
         fail(errors, f".claude/commands/release.md: steps must be numbered and ordered as [{wanted}]; found [{found}]")
 
 
+def check_opencode_ladder(errors: list, repo_root: Path) -> None:
+    """The OpenCode delegation ladder is instruction-only, so its shape is the
+    only thing a check can hold: every rung is a subagent with a pinned
+    provider/model, and the policy file names each rung."""
+    agents_dir = repo_root / "opencode" / "agents"
+    if not agents_dir.is_dir():
+        return  # a repo that ships no OpenCode agents has no ladder to check
+    policy = repo_root / "opencode" / "delegation-ladder.md"
+    if not policy.is_file():
+        fail(errors, "opencode/delegation-ladder.md is missing")
+        policy_text = ""
+    else:
+        policy_text = policy.read_text(encoding="utf-8")
+    for path in sorted(agents_dir.glob("*.md")):
+        fm = check_frontmatter(path, errors, repo_root, required=("description", "mode", "model"))
+        rel = _rel(path, repo_root)
+        if policy_text and path.stem not in policy_text:
+            fail(errors, f"opencode/delegation-ladder.md does not mention rung '{path.stem}'")
+        # Frontmatter values may be quoted; compare the bare value.
+        if "mode" in fm and fm["mode"].strip("'\"") != "subagent":
+            fail(errors, f"{rel}: frontmatter 'mode' must be 'subagent'")
+        if "model" not in fm:
+            continue  # already reported as missing
+        model = fm["model"].strip("'\"")
+        if not model:
+            fail(errors, f"{rel}: frontmatter 'model' is empty, so the rung would inherit the default model")
+            continue
+        provider, _, name = model.partition("/")
+        if not provider or not name:
+            fail(errors, f"{rel}: frontmatter 'model' must be in provider/model form")
+        elif provider.lower() in LOCAL_PROVIDERS:
+            fail(errors, f"{rel}: local provider '{provider}' is not allowed in the ladder "
+                         "(see docs/decisions/0005-opencode-delegation-ladder.md)")
+
+
 def check_claude_md_length(errors: list, repo_root: Path) -> None:
     claude_md = repo_root / "CLAUDE.md"
     if not claude_md.is_file():
@@ -240,6 +279,7 @@ def run_all_checks(repo_root: Path) -> list:
     check_skills(errors, repo_root)
     check_settings_no_hooks(errors, repo_root)
     check_release_step_order(errors, repo_root)
+    check_opencode_ladder(errors, repo_root)
     check_claude_md_length(errors, repo_root)
     check_readme_pipeline(errors, repo_root, agent_names, command_names)
     check_no_secrets(errors, repo_root)
