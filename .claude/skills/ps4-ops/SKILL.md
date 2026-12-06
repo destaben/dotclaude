@@ -50,6 +50,15 @@ Helpers in `scripts/` (all take no personal data; see each file's header):
 | `gnome_keys.py KEY...` | held key presses: `up down left right return back`, `key*N`, `sleep:N` |
 | `ps4_view.sh [KEY...]` | send keys, then save a cropped picture of the stream to `$PS4_OUT/view.png` |
 | `ps4_go.sh DEST` | jump to a named console screen (`--list` prints them), read-only |
+| `ps4_chord.py SECS KEY...` | hold several keys at once (Escape held 0.5 s = PS button / Quick Menu) |
+| `ps4_combo.py` | dpad-touch emulation (L1+R1+Up toggles it) and touchpad click, keyboard only |
+| `ps4_probe.py`, `gnome_drag.py` | measure the touchpad/cursor; drag helper |
+| `ps4_retroarch_mirror.sh fetch\|cfg` | RetroArch-only internet: LAN mirror of the core/asset updater, URLs set in `retroarch.cfg` (env vars, no addresses here) |
+| `ps4_autojb_patch.py INDEX.html` | autostart block for a self-hosted WebKitty page (sets its auto-JB checkbox once) |
+
+Verified 2026-12-06 on the owner's console (firmware 13.02): GoldHEN loads from WebKitty; RetroArch-PS4 v0.1.8 (1.22.2)
+runs the gpSP core with a GBA test ROM; the Core Downloader lists cores from the LAN mirror; closing RetroArch from the
+console gives CE-34878-0 (documented, harmless). Rest mode silences the LAN (no UDP 987 reply, no ping).
 
 Calibrate `PS4_CROP` once: run `ps4_view.sh` with no keys, look at `$PS4_OUT/full.png` and set `PS4_CROP=WxH+X+Y` to the
 stream's rectangle. Keep `GAP` at 0.5 s or more between keys: at 0.35 s a long run of Downs lost keys (Network opened "Settings", Sound opened "Devices") and
@@ -256,6 +265,25 @@ With `$HOST` and `$PORT` read from the vault:
 - **Delete an empty directory:** `curl -s -Q "RMD /data/dir" ftp://$HOST:$PORT/`
 - **Rename or move** (also how to "edit" a name — there is no in-place content edit over FTP: download,
   change it locally, re-upload to the same path to overwrite): `curl -s -Q "RNFR /data/old" -Q "RNTO /data/new" ftp://$HOST:$PORT/`
+
+## Measured on the console, 2026-12-06 (firmware 13.02): gotchas
+- **Quick Menu:** Escape held 0.5 s is the PS button (chiaki-ng maps PS to Escape). It remembers its last cursor, so take a
+  screenshot before each Return. Its "Alimentación" submenu has Salir de PS4, Cambiar usuario, Entrar en modo de reposo,
+  Apagar PS4 and Reiniciar PS4, in that order. Reiniciar and Apagar are one step apart from Entrar: confirm the highlight.
+- **Closing a game or homebrew from the Quick Menu** ("Cerrar aplicación" > Aceptar) shows CE-34878-0. The console returns
+  to the XMB; RetroArch-PS4's own notes document it.
+- **Homebrew without GoldHEN** shows a padlock on its XMB tile and fails with "No se puede utilizar el contenido".
+- **WebKitty auto-jailbreak** runs only on a fresh page load with its stored `autoJb` set. After a reboot or a stale page,
+  clear the browser's site data first (browser Options > Ajustes > Borrar datos del sitio web); then reopen the browser from
+  the XMB. GoldHEN's FTP came up about 60 s later with no click.
+- **Browser Options** is the "O" key; Atrás (Circle) from the first page leaves the browser to the XMB, so a second Atrás
+  can close the XMB's own option menu instead. Count the screens before pressing.
+- **Package Installer:** it sits under ★ GoldHEN ★ > Debug Settings (first item), not in the main Settings list. Its source
+  is `/data/pkg/`, so `ps4_install_pkg.sh` uploads there.
+- **Settings list ends with Inicialización**: never press Return there. The function bar's Settings icon (briefcase) is six
+  steps right of Notificaciones.
+- **Rest mode is silent on the LAN** (no ping, port 9295 closed); the router's ARP entry goes STALE. A wake packet over Wi-Fi
+  is not heard. Details and the untested Ethernet/Wake-on-LAN option are in `reference/homebrew-and-configs.md` (section 5).
 
 ## Rules
 - **Router rules for the console (`block_ps4_out`, `block_ps4_in`): always ask the owner before turning either one off OR on, every
