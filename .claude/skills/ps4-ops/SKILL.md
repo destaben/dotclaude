@@ -266,6 +266,25 @@ With `$HOST` and `$PORT` read from the vault:
 - **Rename or move** (also how to "edit" a name — there is no in-place content edit over FTP: download,
   change it locally, re-upload to the same path to overwrite): `curl -s -Q "RNFR /data/old" -Q "RNTO /data/new" ftp://$HOST:$PORT/`
 
+## Measured on the console, 2026-12-06 (firmware 13.02): gotchas
+- **Quick Menu:** Escape held 0.5 s is the PS button (chiaki-ng maps PS to Escape). It remembers its last cursor, so take a
+  screenshot before each Return. Its "Alimentación" submenu has Salir de PS4, Cambiar usuario, Entrar en modo de reposo,
+  Apagar PS4 and Reiniciar PS4, in that order. Reiniciar and Apagar are one step apart from Entrar: confirm the highlight.
+- **Closing a game or homebrew from the Quick Menu** ("Cerrar aplicación" > Aceptar) shows CE-34878-0. The console returns
+  to the XMB; RetroArch-PS4's own notes document it.
+- **Homebrew without GoldHEN** shows a padlock on its XMB tile and fails with "No se puede utilizar el contenido".
+- **WebKitty auto-jailbreak** runs only on a fresh page load with its stored `autoJb` set. After a reboot or a stale page,
+  clear the browser's site data first (browser Options > Ajustes > Borrar datos del sitio web); then reopen the browser from
+  the XMB. GoldHEN's FTP came up about 60 s later with no click.
+- **Browser Options** is the "O" key; Atrás (Circle) from the first page leaves the browser to the XMB, so a second Atrás
+  can close the XMB's own option menu instead. Count the screens before pressing.
+- **Package Installer:** it sits under ★ GoldHEN ★ > Debug Settings (first item), not in the main Settings list. Its source
+  is `/data/pkg/`, so `ps4_install_pkg.sh` uploads there.
+- **Settings list ends with Inicialización**: never press Return there. The function bar's Settings icon (briefcase) is six
+  steps right of Notificaciones.
+- **Rest mode is silent on the LAN** (no ping, port 9295 closed); the router's ARP entry goes STALE. A wake packet over Wi-Fi
+  is not heard. Details and the untested Ethernet/Wake-on-LAN option are in `reference/homebrew-and-configs.md` (section 5).
+
 ## Rules
 - **Router rules for the console (`block_ps4_out`, `block_ps4_in`): always ask the owner before turning either one off OR on, every
   single time**, even if an earlier turn or an earlier session approved it. Approval does not carry over. Say which rule, the exact
