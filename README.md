@@ -94,6 +94,26 @@ Do not create a global `~/.config/opencode/AGENTS.md` for this: its presence sto
 falling back to `~/.claude/CLAUDE.md`. Agents there are followed as instructions, not run as
 real subagents, so a read-only agent stays read-only by the model's compliance, not by a block.
 
+### The delegation ladder
+
+OpenCode V2 has no native model fallback, so a small task goes to a ladder of subagents and falls
+to the next rung when a model is unavailable, a run times out, or the agent fails twice. Rung 1
+and 2 are free OpenCode models (non-sensitive code only), rung 3 is Haiku on the Claude plan, rung
+4 is Haiku through OpenCode Zen, and rung 5 is the orchestrator doing the work itself. The policy
+is `opencode/delegation-ladder.md`; the rungs are the tiny agents in `opencode/agents/`. From the
+root of this repo, link both (safe to re-run) and add the policy file to `instructions`:
+
+```
+mkdir -p ~/.config/opencode/agents
+ln -sfn "$PWD/opencode/delegation-ladder.md" ~/.config/opencode/delegation-ladder.md
+for f in opencode/agents/ladder-*.md; do ln -sfn "$PWD/$f" ~/.config/opencode/agents/; done
+# opencode.jsonc: add "~/.config/opencode/delegation-ladder.md" to "instructions"
+```
+
+A machine opts out of a rung by deleting that symlink; the ladder uses whichever `ladder-*`
+agents exist. `install.py` is unchanged, so nothing here is installed automatically. See
+`docs/decisions/0005-opencode-delegation-ladder.md` for the benchmark behind the order.
+
 ## GitHub PR review and templates
 
 `.github/workflows/claude-pr-review.yml` (this repo's own CI — project

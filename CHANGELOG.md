@@ -3,6 +3,24 @@
 All notable changes to this repo are recorded here. Entries explain why a
 change was made, not just what changed — the diff already shows what.
 
+## 2026-12-06 — an OpenCode delegation ladder with verification
+
+When Claude Code credits run out the owner moves to OpenCode's free models, and those small models
+sometimes report "done" without changing a file: in a benchmark one of the local ones claimed
+completion with an empty diff. OpenCode V2 has no native fallback chain, so fallback and
+verification have to live in the delegation layer. A task now goes down an ordered ladder of tiny
+subagents (DeepSeek V4.1 Flash Free, Hy4 Flash Free, Haiku on the Claude plan, Haiku through
+OpenCode Zen) and the orchestrator moves on when a launch fails, a run times out, or an attempt
+fails twice. It never trusts a report of "done": it checks that `git diff --stat` touches the
+expected files and runs the task's acceptance command itself, and a task without a runnable
+acceptance check is not delegated at all. The two free rungs get only non-sensitive code, and the
+order is followed by instruction, not enforced; `scripts/validate_repo.py` only holds the shape of
+the ladder: every rung must be a subagent with a pinned `provider/model` (an empty model would
+silently inherit the default), the provider must not be a local one (quoted or in any case), and
+the policy file must exist and name each rung. `install.py` is unchanged; the README says how to
+link `opencode/delegation-ladder.md` and `opencode/agents/`. The benchmark behind it is recorded
+in `docs/decisions/0005-opencode-delegation-ladder.md`.
+
 ## 2026-12-04 — `ps4-ops`: see and drive a PS4 from the Mac
 
 Getting a console's screen and controls into a Claude session took trial and error that is easy to
