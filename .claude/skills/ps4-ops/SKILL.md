@@ -100,6 +100,13 @@ PlayStation Store, then What's New, Web browser, **RetroArchV (4th)**, then game
 picture checked on 2026-12-06. Counts that look odd (`back*6`, `left*10 right*8`) exist so the path never depends on where the
 console remembered the cursor.
 
+Reference pictures: the owner keeps a picture of every screen in their private vault, named after the `ps4_go.sh` destination, so "where is X"
+can be answered by opening that file before touching the console (ask for the vault path; it is not in this repo).
+
+**Focus check:** keys go to whichever window is active, not to chiaki-ng. If the person may have clicked elsewhere, a run of Back presses
+can land in their terminal. Look at the last picture first, and after each run confirm the console really moved; if the screen did not
+change, stop and say so instead of sending more.
+
 Mistake worth remembering: from "System storage" (second screen) **two** Back presses reach Settings, three leave to the home
 screen, and the rest of a longer key sequence then runs on the home screen. Count the screens or anchor with `ps4_go.sh`.
 
