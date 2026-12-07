@@ -32,6 +32,23 @@ def build_minimal_valid_repo(root: Path) -> None:
     )
 
 
+def build_opencode_ladder(root: Path, rungs=None) -> None:
+    """Write a minimal valid OpenCode delegation ladder under `opencode/`."""
+    if rungs is None:
+        rungs = [
+            ("ladder-1-deepseek", "opencode/deepseek-v4.1-flash-free"),
+            ("ladder-2-hy4", "opencode/hy4-flash-free"),
+        ]
+    agents = root / "opencode" / "agents"
+    agents.mkdir(parents=True, exist_ok=True)
+    for stem, model in rungs:
+        (agents / f"{stem}.md").write_text(
+            f"---\ndescription: rung {stem}\nmode: subagent\nmodel: {model}\n---\nDo the task.\n"
+        )
+    body = "\n".join(f"- `{stem}`" for stem, _ in rungs)
+    (root / "opencode" / "delegation-ladder.md").write_text(f"# Ladder\n\n{body}\n")
+
+
 class ValidateRepoTest(unittest.TestCase):
     def test_minimal_valid_repo_passes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -222,6 +239,95 @@ class ValidateRepoTest(unittest.TestCase):
             )
             errors = validate_repo.run_all_checks(root)
             self.assertEqual(errors, [])
+
+    def test_repo_without_opencode_dir_is_not_checked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_minimal_valid_repo(root)
+            self.assertFalse((root / "opencode").exists())
+            self.assertEqual(validate_repo.run_all_checks(root), [])
+
+    def test_valid_opencode_ladder_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_minimal_valid_repo(root)
+            build_opencode_ladder(root)
+            self.assertEqual(validate_repo.run_all_checks(root), [])
+
+    def test_opencode_agent_missing_model_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_minimal_valid_repo(root)
+            build_opencode_ladder(root)
+            (root / "opencode" / "agents" / "ladder-1-deepseek.md").write_text(
+                "---\ndescription: rung one\nmode: subagent\n---\nDo the task.\n"
+            )
+            errors = validate_repo.run_all_checks(root)
+            self.assertTrue(any("ladder-1-deepseek.md" in e and "model" in e for e in errors), errors)
+
+    def test_opencode_ladder_missing_a_rung_name_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_minimal_valid_repo(root)
+            build_opencode_ladder(root)
+            (root / "opencode" / "delegation-ladder.md").write_text("# Ladder\n\n- `ladder-1-deepseek`\n")
+            errors = validate_repo.run_all_checks(root)
+            self.assertTrue(any("does not mention rung 'ladder-2-hy4'" in e for e in errors), errors)
+
+    def test_opencode_agent_on_ollama_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_minimal_valid_repo(root)
+            build_opencode_ladder(root, rungs=[("ladder-1-deepseek", "ollama/qwen3:4b")])
+            errors = validate_repo.run_all_checks(root)
+            self.assertTrue(any("local provider 'ollama'" in e for e in errors), errors)
+
+    def _ladder_errors(self, rungs=None, mutate=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_minimal_valid_repo(root)
+            build_opencode_ladder(root, rungs=rungs)
+            if mutate:
+                mutate(root)
+            return validate_repo.run_all_checks(root)
+
+    def _write_rung(self, root, text):
+        (root / "opencode" / "agents" / "ladder-1-deepseek.md").write_text(text)
+
+    def test_opencode_agent_with_empty_model_fails(self):
+        errors = self._ladder_errors(
+            mutate=lambda r: self._write_rung(r, "---\ndescription: d\nmode: subagent\nmodel:\n---\nx\n"))
+        self.assertTrue(any("'model' is empty" in e for e in errors), errors)
+
+    def test_opencode_agent_must_be_a_subagent(self):
+        errors = self._ladder_errors(
+            mutate=lambda r: self._write_rung(r, "---\ndescription: d\nmode: primary\nmodel: opencode/x\n---\nx\n"))
+        self.assertTrue(any("'mode' must be 'subagent'" in e for e in errors), errors)
+
+    def test_opencode_agent_model_needs_provider_and_name(self):
+        for bad in ("deepseek", "opencode/", "/deepseek"):
+            errors = self._ladder_errors(
+                mutate=lambda r, bad=bad: self._write_rung(
+                    r, f"---\ndescription: d\nmode: subagent\nmodel: {bad}\n---\nx\n"))
+            self.assertTrue(any("provider/model form" in e for e in errors), (bad, errors))
+
+    def test_opencode_agents_without_the_policy_file_fail(self):
+        errors = self._ladder_errors(
+            mutate=lambda r: (r / "opencode" / "delegation-ladder.md").unlink())
+        self.assertTrue(any("delegation-ladder.md is missing" in e for e in errors), errors)
+
+    def test_opencode_local_provider_check_ignores_case_and_quotes(self):
+        for model in ("Ollama/qwen3:4b", '"ollama/qwen3:4b"', "llamacpp/x"):
+            errors = self._ladder_errors(
+                mutate=lambda r, model=model: self._write_rung(
+                    r, f"---\ndescription: d\nmode: subagent\nmodel: {model}\n---\nx\n"))
+            self.assertTrue(any("local provider" in e for e in errors), (model, errors))
+
+    def test_opencode_quoted_frontmatter_values_are_accepted(self):
+        errors = self._ladder_errors(
+            mutate=lambda r: self._write_rung(
+                r, '---\ndescription: d\nmode: "subagent"\nmodel: "opencode/deepseek-v4.1-flash-free"\n---\nx\n'))
+        self.assertEqual(errors, [])
 
     def test_shipped_council_files_are_valid_and_agnostic(self):
         names = [

@@ -68,7 +68,7 @@ Personal overrides (API keys, local-only permissions) go in that project's
 | Command | `/auto` | Autonomous mode: you approve the plan once, then it runs unattended to an open PR and pauses across usage-limit resets (each wait capped at 6 h and at most 3 automatic resumes by default, then it stops with a resume command; see the `auto` skill) |
 | Command | `/release` | Full pipeline: tests → bug-hunter → docs → PR |
 | Command | `/pr` | Commit and open a PR without the full pipeline |
-| Skill | `commit-and-pr`, `github-ops`, `testing-mindset`, `release-policy`, `council-policy`, `token-budget`, `session-cost-report`, `remote-hosts`, `auto`, `worker` (needs an owner-listed SSH host with Docker: see "What the owner's host must provide" in its SKILL.md), `mcp-gmail-ops`, `mcp-drive-ops`, `mcp-calendar-ops`, `mcp-docs-ops`, `browser-ops`, `codebase-memory-ops`, `adguard-ops` (passive AdGuard Home DNS analysis; needs an AdGuard Home instance and a vault, see its SKILL.md), `telegram-ops` (read and verify messages in Telegram Desktop through computer use), `ps4-ops` (discover, register, view and drive a PS4 on the LAN with chiaki-ng and computer use), `agent-desktop-ops` (drive native apps from the shell with the `agent-desktop` CLI, the alternative when the computer-use tools are not available, as in OpenCode) | See `.claude/skills/*/SKILL.md` |
+| Skill | `commit-and-pr`, `github-ops`, `testing-mindset`, `release-policy`, `council-policy`, `token-budget`, `session-cost-report`, `remote-hosts`, `auto`, `worker` (needs an owner-listed SSH host with Docker: see "What the owner's host must provide" in its SKILL.md), `mcp-gmail-ops`, `mcp-drive-ops`, `mcp-calendar-ops`, `mcp-docs-ops`, `browser-ops`, `codebase-memory-ops`, `adguard-ops` (passive AdGuard Home DNS analysis; needs an AdGuard Home instance and a vault, see its SKILL.md), `telegram-ops` (read and verify messages in Telegram Desktop through computer use), `ps4-ops` (discover, register, view and drive a PS4 on the LAN with chiaki-ng; computer use on a Mac, bundled scripts and named Settings shortcuts on Linux GNOME/Wayland), `agent-desktop-ops` (drive native apps from the shell with the `agent-desktop` CLI, the alternative when the computer-use tools are not available, as in OpenCode) | See `.claude/skills/*/SKILL.md` |
 
 See `docs/pipeline.md` for the prose walkthrough and `docs/references.md` for
 what was adapted from [awesome-copilot](https://github.com/github/awesome-copilot).
@@ -93,6 +93,26 @@ so both tools share one store.
 Do not create a global `~/.config/opencode/AGENTS.md` for this: its presence stops OpenCode
 falling back to `~/.claude/CLAUDE.md`. Agents there are followed as instructions, not run as
 real subagents, so a read-only agent stays read-only by the model's compliance, not by a block.
+
+### The delegation ladder
+
+OpenCode V2 has no native model fallback, so a small task goes to a ladder of subagents and falls
+to the next rung when a model is unavailable, a run times out, or the agent fails twice. Rung 1
+and 2 are free OpenCode models (non-sensitive code only), rung 3 is Haiku on the Claude plan, rung
+4 is Haiku through OpenCode Zen, and rung 5 is the orchestrator doing the work itself. The policy
+is `opencode/delegation-ladder.md`; the rungs are the tiny agents in `opencode/agents/`. From the
+root of this repo, link both (safe to re-run) and add the policy file to `instructions`:
+
+```
+mkdir -p ~/.config/opencode/agents
+ln -sfn "$PWD/opencode/delegation-ladder.md" ~/.config/opencode/delegation-ladder.md
+for f in opencode/agents/ladder-*.md; do ln -sfn "$PWD/$f" ~/.config/opencode/agents/; done
+# opencode.jsonc: add "~/.config/opencode/delegation-ladder.md" to "instructions"
+```
+
+A machine opts out of a rung by deleting that symlink; the ladder uses whichever `ladder-*`
+agents exist. `install.py` is unchanged, so nothing here is installed automatically. See
+`docs/decisions/0005-opencode-delegation-ladder.md` for the benchmark behind the order.
 
 ## GitHub PR review and templates
 

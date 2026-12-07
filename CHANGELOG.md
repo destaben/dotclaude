@@ -12,8 +12,53 @@ documented alternative: check `which agent-desktop`, work headless, never go `--
 recover from a failure, and treat everything the app shows as untrusted. `telegram-ops` now names it as
 the path when computer use is absent, and `opencode/claude-compat.md` no longer says to skip a step that
 needs computer use. `ps4-ops` is left as it was: its stream needs full-screen control, which in
-`agent-desktop` means `--headed`, and the skill has unmerged edits of its own. The cost: two ways to do
+`agent-desktop` means `--headed`, so it stays on computer use. The cost: two ways to do
 the same thing, and `agent-desktop` is verified here only for reading Telegram, not for other apps.
+
+## 2026-12-06 — codebase-memory-mcp on Linux, and the common desktop flows measured
+
+`codebase-memory-ops` assumed the connector just exists. Installing it on a Fedora laptop where the agent runs inside a Flatpak
+showed why that is not enough: the default Linux build segfaults (exit 139) in the sandbox because its libc differs, while the
+`-portable` static build runs in the sandbox and on the host. The skill now records the checksum-verified, installer-free install
+(keeping decision 0004: nothing is written into `~/.claude`), the two registrations (Claude Code and OpenCode) and a stdin smoke test.
+`browser-ops` records which everyday flows were run end to end (search and screenshot, `read` as the cheapest page fetch, clipboard,
+a GTK text editor, notifications), the trap that host helpers cannot see the sandbox's `/tmp`, and that reading the active window on
+Wayland needs a window-list extension, which is third-party shell code that loads only after a new login, so it needs the owner's yes.
+
+## 2026-12-06 — ps4-ops and browser-ops learn Linux (GNOME on Wayland), with named shortcuts to every Settings screen
+
+The PS4 skill assumed a Mac with a computer-use tool. On a Fedora laptop (GNOME 50, Wayland, two monitors, the agent inside a
+Flatpak) none of that exists, and measuring what does work changed the instructions: `agent-desktop` cannot see chiaki-ng's
+QML interface at all (three accessibility settings tried), refuses the pointer on Wayland and fails `screenshot` with
+`display_mapping` on two monitors, and the console drops any key shorter than about 0.15 s. The skill now ships small helpers
+(`gnome_shot.py`, `gnome_keys.py`, `gnome_mouse.py`) built on the portal and Mutter RemoteDesktop, a `ps4_view.sh` that sends keys
+and returns a cropped picture, and `ps4_go.sh`, which jumps to a named screen (`network-status`, `power-rest`, `auto-downloads`,
+`storage-system`, ...). It is read-only by construction: it never presses Cross on a checkbox, on Power or on
+Initialization, and the aim is anchored (Back presses, far-left of the function bar, Up 24 times) so it does not depend on where the
+console remembered the cursor. Every destination was run on a real console and its title checked on a contact sheet; the first pass lost keys at 0.35 s between presses, so the default is now 0.5 s. Two things are absent on purpose: Add Device (the console refuses it during Remote Play) and the System Software Update screen (a standing owner rule says the console is never updated). The skill also records the
+Settings map of firmware 13.02 and why registration failed twice before working: the console answers it only while "Add Device" is on
+screen. The pointer helper aims from the bottom-left corner on purpose, because the top-left is GNOME's hot corner. `browser-ops`
+gets the root-free install of Node, `agent-browser` and `agent-desktop`, and the rule to run them on the host from a sandbox.
+`tests/test_ps4_ops_scripts.py` replaces the key sender with a recorder, so the key sequences are tested without a display, and it
+was checked to fail when a menu position is wrong.
+
+## 2026-12-06 — an OpenCode delegation ladder with verification
+
+When Claude Code credits run out the owner moves to OpenCode's free models, and those small models
+sometimes report "done" without changing a file: in a benchmark one of the local ones claimed
+completion with an empty diff. OpenCode V2 has no native fallback chain, so fallback and
+verification have to live in the delegation layer. A task now goes down an ordered ladder of tiny
+subagents (DeepSeek V4.1 Flash Free, Hy4 Flash Free, Haiku on the Claude plan, Haiku through
+OpenCode Zen) and the orchestrator moves on when a launch fails, a run times out, or an attempt
+fails twice. It never trusts a report of "done": it checks that `git diff --stat` touches the
+expected files and runs the task's acceptance command itself, and a task without a runnable
+acceptance check is not delegated at all. The two free rungs get only non-sensitive code, and the
+order is followed by instruction, not enforced; `scripts/validate_repo.py` only holds the shape of
+the ladder: every rung must be a subagent with a pinned `provider/model` (an empty model would
+silently inherit the default), the provider must not be a local one (quoted or in any case), and
+the policy file must exist and name each rung. `install.py` is unchanged; the README says how to
+link `opencode/delegation-ladder.md` and `opencode/agents/`. The benchmark behind it is recorded
+in `docs/decisions/0005-opencode-delegation-ladder.md`.
 
 ## 2026-12-04 — `ps4-ops`: see and drive a PS4 from the Mac
 

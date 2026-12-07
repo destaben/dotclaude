@@ -1,0 +1,37 @@
+[
+  {
+    "id": "wii-spaaace",
+    "system": "wii",
+    "title": "Spaaace (simple space shooter, Wii homebrew)",
+    "license": "MIT",
+    "url": "https://raw.githubusercontent.com/ArrByte/wii-spaaace/master/spaaace.dol",
+    "sha256": "7440c404f4d46e5f5b2f78ef60ba1bc9c6ebae103d6520853eedb3a0f4d6d7e8",
+    "size": 593408,
+    "source": "https://github.com/ArrByte/wii-spaaace",
+    "dest": "/data/DolphinPS4/games"
+  },
+  {
+    "id": "gc-controller-test",
+    "system": "gc",
+    "title": "GC Controller Test (GameCube build)",
+    "license": "zlib",
+    "url": "https://github.com/corenting/GC-Controller-Test/releases/download/v1.2/gc-1-2.zip",
+    "sha256": "5b6ebacd90791f7d1dfd7bad5c3b962f9ff03664131e45c00e31720e7f881905",
+    "size": 54256,
+    "source": "https://github.com/corenting/GC-Controller-Test",
+    "member": "GC-Controller-Test.dol",
+    "dest": "/data/retroarch/roms/gc"
+  },
+  {
+    "id": "wii-controller-test",
+    "system": "wii",
+    "title": "GC Controller Test (Wii build)",
+    "license": "zlib",
+    "url": "https://github.com/corenting/GC-Controller-Test/releases/download/v1.2/wii-1-2.zip",
+    "sha256": "5b9d251ed0a7a8fc35d86a727c8bd70dedbe2b9673666afcde54a4392bf0c2e5",
+    "size": 71015,
+    "source": "https://github.com/corenting/GC-Controller-Test",
+    "member": "GC-Controller-Test/boot.dol",
+    "dest": "/data/DolphinPS4/games"
+  }
+]

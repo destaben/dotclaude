@@ -8,6 +8,14 @@ Only if the `codebase-memory-mcp` tools are present in this session. If they
 are not, ignore this skill and explore with `Grep`/`Glob`/`Read` as usual —
 never fail or stall because the connector is missing.
 
+## Setup on Linux (verified 2026-12-06, v0.12.1)
+- Take the release archive, check it against the release's `checksums.txt`, and copy only the binary to `~/.local/bin` (no installer,
+  so it writes nothing into `~/.claude`, see decision 0004). Register it once: `claude mcp add --scope user codebase-memory-mcp -- <path>`,
+  and for OpenCode `"mcp": {"codebase-memory-mcp": {"type": "local", "command": ["<path>"], "enabled": true}}` in `opencode.jsonc`.
+- **Use `codebase-memory-mcp-linux-amd64-portable.tar.gz` when the agent runs inside a Flatpak** (OpenCode's does): the default build
+  exits 139 (segfault) there because the sandbox's libc differs, and works only on the host. The static build runs in both.
+- Smoke test without a client: send `initialize` and `tools/list` on stdin; 17 tools should answer.
+
 ## Why
 A graph query returns a symbol, its callers or its source in a few hundred
 tokens; reading whole files to find the same thing costs several times more.
