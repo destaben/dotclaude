@@ -13,7 +13,7 @@ list and say which chat you chose.
 ## Tool choice
 Telegram Desktop is a native app, so this uses computer use (`mcp__computer-use__*`). Follow the
 `computer-use` skill's access flow and prefer the background `app_*` tools: the user keeps working
-while you read (if those tools are absent, see the alternative paragraph below). Telegram Web through a browser is a different path and not covered here.
+while you read. If the user names agent-desktop, or if those tools are absent, use the alternative paragraph below instead. Telegram Web through a browser is a different path and not covered here.
 
 **Alternative when the `mcp__computer-use__*` tools are not in the session** (for example OpenCode): use
 the `agent-desktop` CLI, following the `agent-desktop-ops` skill (headless; "read-only" as that skill defines it). The flow is the
