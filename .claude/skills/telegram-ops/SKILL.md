@@ -68,5 +68,5 @@ two date separators; scroll until you reach the group's first text message.
   issue number), say so plainly instead of inferring a link.
 
 ## Closing
-Call `app_release` for Telegram when you finish. Leave the app open and the user's chats as they were
+With computer use, call `app_release` for Telegram when you finish; with `agent-desktop` there is nothing to release. Leave the app open and the user's chats as they were
 (no archiving, muting, deleting or marking as read beyond what opening the chat does).
