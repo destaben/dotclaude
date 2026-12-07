@@ -15,7 +15,10 @@ duplicate or edit those files unless asked; read them when needed.
 - Skills: use `~/.claude/skills/<name>/SKILL.md` when a task matches its description.
 - Memory: shared with Claude Code, one store, never a second one. See "Shared memory" below.
 - Tool names differ (Read, Grep, Edit...). Map them to the equivalent tool you have.
-  If a step needs a tool or MCP server you lack, skip it and say so.
+  If a step needs a tool or MCP server you lack, skip it and say so, with one exception:
+  the computer-use MCP tools (`mcp__computer-use__*`) are not available here. For a read-only task in
+  a native app, check that `agent-desktop` is installed and follow the `agent-desktop-ops` skill
+  instead of giving up. Skills that need full-screen control are excluded; for `ps4-ops` that means its Mac and computer-use steps, and its Linux section has its own path.
 
 ## Shared memory
 

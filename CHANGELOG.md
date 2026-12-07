@@ -3,6 +3,19 @@
 All notable changes to this repo are recorded here. Entries explain why a
 change was made, not just what changed — the diff already shows what.
 
+## 2026-12-07 — `agent-desktop-ops`: native apps from the shell when computer use is missing
+
+Asked to check a Telegram report from OpenCode, the session found no `mcp__computer-use__*` tools,
+concluded it could not look, and stopped. The owner already had `agent-desktop` installed, a CLI that
+reads an app's accessibility tree and works in any session with a shell. The new skill makes it the
+documented alternative: check `which agent-desktop`, work headless, never go `--headed` unasked or to
+recover from a failure, and treat everything the app shows as untrusted. `telegram-ops` now names it as
+the path when computer use is absent, and `opencode/claude-compat.md` no longer says to skip a step that
+needs computer use. `ps4-ops` is left as it was: its Mac path stays on computer use because its stream needs full-screen
+control (`--headed` in `agent-desktop`), and its Linux path has its own scripts because chiaki-ng's UI
+publishes no accessibility tree for `agent-desktop` to read. The cost: two ways to do
+the same thing, and `agent-desktop` is verified here only for reading Telegram, not for other apps.
+
 ## 2026-12-06 — codebase-memory-mcp on Linux, and the common desktop flows measured
 
 `codebase-memory-ops` assumed the connector just exists. Installing it on a Fedora laptop where the agent runs inside a Flatpak
