@@ -1,6 +1,6 @@
 ---
 name: agent-desktop-ops
-description: "Drive native desktop apps (Telegram, Finder, System Settings, any app with an accessibility tree) from the shell with the agent-desktop CLI. Use when the user asks to do or check something in an app on their own computer and the computer-use tools (mcp__computer-use__*) are not available, for example in OpenCode, or when the user names agent-desktop."
+description: "Drive native desktop apps (any app with an accessibility tree) from the shell with the agent-desktop CLI. Use when the user asks to do or check something in an app on their own computer and the computer-use tools (mcp__computer-use__*) are not available, for example in OpenCode, or when the user names agent-desktop."
 ---
 
 # Native apps through the `agent-desktop` CLI
@@ -8,16 +8,18 @@ description: "Drive native desktop apps (Telegram, Finder, System Settings, any 
 `agent-desktop` is a command-line tool that reads an app's accessibility tree and acts on it. It is the
 alternative to the `computer-use` MCP tools: same job (see and operate a native app), but it runs from
 the shell, so it works in any session that has a shell, including OpenCode. This skill is public and holds
-no app, chat or account names. The user names the target in the request.
+no personal chat, account or device data. The user names the target in the request. It targets macOS, Linux and Windows; the tool's own `skills get platform` guide says what differs.
 
 ## Tool choice
 1. A dedicated MCP or API for the app, if connected, comes first (as in the `computer-use` skill).
-2. A native app: use the `computer-use` tools (`mcp__computer-use__*`) when they are loaded.
-3. **No `mcp__computer-use__*` tools in this session, or the user names agent-desktop:** use
-   `agent-desktop`. Do not stop at "I have no computer use": check `which agent-desktop` first.
+2. A native app: use the `computer-use` tools (`mcp__computer-use__*`). They may be deferred, so run one
+   ToolSearch for `computer-use` before concluding they are absent.
+3. **No computer-use tools after that search, or the user names agent-desktop (that wins even when
+   computer use is loaded):** use `agent-desktop`. Do not stop at "I have no computer use": check that
+   it is installed first (`command -v agent-desktop`, or `where agent-desktop` on Windows).
 4. Websites go through the browser tools, not through this.
 
-If `which agent-desktop` finds nothing, say so and give the user the install command from the
+If `agent-desktop` is not installed, say so and give the user the install command from the
 tool's own `agent-desktop --help`; do not install software unasked.
 
 ## Rules that decide everything
