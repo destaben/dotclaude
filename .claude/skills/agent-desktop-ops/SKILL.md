@@ -54,8 +54,8 @@ tool's own `agent-desktop --help`; do not install software unasked.
    `@<snapshot_id>:e<N>` and belong to that snapshot; after the UI changes, take a new one. Check
    `data.complete`: `false` means evidence is missing, not absent.
 3. Act on a ref with a semantic command (`click`, `check`, `select`, `scroll`...), not coordinates.
-   `find --app "<App>" --role button --name "<label>"` finds an element without dumping the tree, but
-   only with a label the user gave you, never one copied from the app, and passed so the shell does not expand it: single quotes on macOS and Linux, with any `'` written as `'\''`; on Windows follow the platform guide.
+   `find --app "<App>" --role button --name '<label>'` finds an element without dumping the tree, but
+   only with a label the user gave you, never one copied from the app, and passed so the shell does not expand it: single quotes on macOS and Linux, with any `'` written as `'\''`; on Windows (PowerShell) single quotes too, with `'` doubled.
 4. Verify with a fresh snapshot or `wait`; never a fixed sleep. A result with `effect: indeterminate` or
    `delivery: delivered_unverified` does not prove the action happened.
 5. Retry only when the error says `retry: safe`; otherwise read the live state first.
@@ -76,4 +76,4 @@ opened; downloading one needs the user's explicit permission, with its name and 
 
 ## Closing
 Tell the user what you read or did, what you could not check, and what state you left the app in. Leave
-the app open and the user's data as it was.
+the app open and the user's data as it was, apart from items marked as read by opening them.
