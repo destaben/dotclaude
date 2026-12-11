@@ -17,6 +17,21 @@ duplicate or edit those files unless asked; read them when needed.
 - Tool names differ (Read, Grep, Edit...). Map them to the equivalent tool you have.
   If a step needs a tool or MCP server you lack, skip it and say so.
 
+## GitHub from OpenCode
+
+The `github-ops` skill defaults to the GitHub MCP connector, which OpenCode does not load. Use
+`gh` instead, with one caveat: OpenCode may run inside a Flatpak sandbox (`/.flatpak-info`
+exists), where `gh` has no token because it lives in the host keyring (`gh auth status` says
+"not logged in" while the host is). In that case run every `gh` call on the host:
+
+- `flatpak-spawn --host gh <args>`; check with `flatpak-spawn --host gh auth status`.
+- The host does not see the sandbox's `/tmp` or working directory. Pass bodies on stdin
+  (`... | flatpak-spawn --host gh issue comment N -R owner/repo --body-file -`), give inline
+  `--body` text, and always pass `-R owner/repo` and `--head <branch>` instead of relying on the
+  current directory. Plain `git` over SSH works inside the sandbox, so push from there.
+- Outside a sandbox, plain `gh` works. Pull requests still go through `commit-and-pr`, and
+  closing or commenting on an issue still needs the owner's go-ahead.
+
 ## Shared memory
 
 Claude Code and OpenCode read and write the same memory, so nothing is lost when the owner
