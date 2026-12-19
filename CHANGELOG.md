@@ -3,6 +3,17 @@
 All notable changes to this repo are recorded here. Entries explain why a
 change was made, not just what changed — the diff already shows what.
 
+## 2026-12-19 — Home Assistant's official MCP server
+
+Updating Home Assistant and its Marketplace integrations needed admin actions that the REST scripts in
+`remote-hosts` cannot do, and the token for them lived only in a Mac Keychain, so a Linux session had to
+borrow a logged-in browser. Home Assistant 2026.12 ships an MCP server with an admin tool set (entity
+registry, repairs, history, automations, actions). Decision 0006 picks it over the community `ha-mcp`
+(third-party code holding an admin token) and over the narrow Device control URL. `remote-hosts` gains a
+short section: when to prefer the MCP tools, how the token is stored (a `0600` file read through
+`{file:...}`, never tracked), and that state-changing tools follow the same go-ahead rule while the printer
+guard stays in `ha-call.sh` only. The cost: an admin token on disk, and two ways to reach HA.
+
 ## 2026-12-07 — `agent-desktop-ops`: native apps from the shell when computer use is missing
 
 Asked to check a Telegram report from OpenCode, the session found no `mcp__computer-use__*` tools,
