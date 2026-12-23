@@ -12,7 +12,7 @@ registry, repairs, history, automations, actions). Decision 0006 picks it over t
 (third-party code holding an admin token) and over the narrow Device control URL. `remote-hosts` gains a
 short section: when to prefer the MCP tools, how the token is stored (a `0600` file read through
 `{file:...}`, never tracked), and that state-changing tools follow the same go-ahead rule while the printer
-guard stays in `ha-call.sh` only. The cost: an admin token on disk (to be sent only over HTTPS), two ways to reach HA, and no
+guard stays in `ha-call.sh` only. The cost: an admin token on disk (HTTPS is the target; plain HTTP is a temporary, LAN-only risk), two ways to reach HA, and no
 printer-power guard on the MCP path, so printer power stays a rule: `ha-call.sh` only.
 
 ## 2026-12-07 — `agent-desktop-ops`: native apps from the shell when computer use is missing

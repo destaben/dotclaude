@@ -33,9 +33,13 @@ can call any action, including `update.install` and `homeassistant.restart`.
 
 ## Consequences
 - The token is an admin credential. It lives only in its file, is never printed or committed, and
-  is revoked in the HA profile (Security) when no longer needed. It is sent only to an `https://`
-  URL; over plain `http://` it would cross the network in cleartext on every request, so an `http://`
-  registration is the owner's explicit choice.
+  is revoked in the HA profile (Security) when no longer needed.
+- HTTPS is the target. Plain `http://` sends the admin token in cleartext on every request; it is
+  accepted as a temporary risk on the home LAN only (never through a port forward or a public
+  hostname) until Home Assistant is served over TLS, and then the registration moves to `https://`.
+- OpenCode is the client this setup is written for (`{file:...}` headers). Registering the server
+  in Claude Code with the token read from a file is not verified yet; until it is, Claude Code uses
+  the REST scripts and the token is never pasted into a Claude Code config.
 - `homeassistant__call_action` and the config tools change live state. The `remote-hosts` safety
   rules apply to them as to any other change: state the action and get the owner's go-ahead first.
 - Known gap: the MCP path has no printer-power guard. `homeassistant__call_action` could switch

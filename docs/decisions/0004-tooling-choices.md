@@ -1,6 +1,7 @@
 # 0004 — Tooling choices
 
-- Date: 2026-10-25 (consolidates the former 0003, 0004, and 0006); items 5, 6, 7 and 9 added 2026-11-01, 2026-11-07, 2026-11-07 and 2026-11-07 respectively; item 8 added 2026-11-08, item 10 added 2026-11-09 and item 11 added 2026-11-10 and items 12 and 13 added 2026-11-10; item 14 added 2026-11-28; item 7 amended 2026-12-19 by 0006
+- Date: 2026-10-25 (consolidates the former 0003, 0004, and 0006 "plain files over Terraform"; the number 0006 now
+  belongs to an unrelated record); items 5, 6, 7 and 9 added 2026-11-01, 2026-11-07, 2026-11-07 and 2026-11-07 respectively; item 8 added 2026-11-08, item 10 added 2026-11-09 and item 11 added 2026-11-10 and items 12 and 13 added 2026-11-10; item 14 added 2026-11-28; item 7 amended 2026-12-19 by 0006
 - Status: accepted; the license awaits your final confirmation
 
 1. **GitHub MCP connector by default, not `gh`.** Per your instruction, as
