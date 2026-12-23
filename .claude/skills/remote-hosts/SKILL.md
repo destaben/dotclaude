@@ -80,10 +80,11 @@ configured `HostName` equals theirs (compared literally); a raw `ssh` command sk
 session. Without that file there is no guard; a file that exists but is unreadable refuses.
 
 ## Home Assistant (read, and guarded calls)
-Home Assistant is reached over its REST API with a long-lived token of a **non-admin** HA user. The
+The REST scripts below reach Home Assistant with a long-lived token of a **non-admin** HA user. That
 token lives only in the macOS Keychain; the owner adds it (`security add-generic-password -s <service>
 -a "$USER" -U -w`, which prompts, so it never lands on a command line). Never run `security
-find-generic-password` yourself (the scripts read it), never print it, never reuse another service's token (for example a printer's).
+find-generic-password` yourself (the scripts read it), never print it, never reuse another service's token (for example a printer's). The MCP server
+below uses a separate **admin** token kept in a `0600` file, not this one.
 Settings go in `ha.conf` in the vault's `config/` folder (or `$REMOTE_HOSTS_HA_CONF`, or `~/.config/remote-hosts/`); lines are `<key> <value>`, a trailing `# comment` is allowed, an unknown key is a setup error (so a typo cannot silently drop a setting), and the file is parsed, never sourced. `~/.config/remote-hosts/` is used only when `REMOTE_HOSTS_VAULT` is unset:
 `url http://<host>:8123`, optional `keychain_service <name>` (default `remote-hosts-ha`), and for the
 printer guard `printer_power_entity <entity_id>` plus `printer_moonraker <host[:port]>`.
@@ -105,17 +106,22 @@ printer guard `printer_power_entity <entity_id>` plus `printer_moonraker <host[:
 
 ### Home Assistant MCP server (official)
 When the session has Home Assistant MCP tools (its built-in `mcp_server` integration registered as a
-remote server, decision 0006), prefer them over the REST scripts for reads that the scripts cannot do:
-automation and script configs and traces, entity, device and area settings, repairs, history and
-statistics, the system log and system health.
-- Setup (owner, once per machine): add the **Model Context Protocol** integration in HA; create a
-  dedicated long-lived token and store it in a `0600` file outside every repo (for example
+remote server, decision 0006), use them only for what the scripts cannot do:
+automation and script configs and traces, entity, device and area settings, repairs, statistics and
+system health, and admin changes. For states, history, the logbook and the error log keep using
+`ha-read.sh` (bounded and allowlisted).
+- The token is **admin-scoped**: it can change configs, install updates and restart HA. Treat every
+  MCP call with that in mind.
+- Setup (owner, once per machine): add the **Model Context Protocol** integration in HA; as an
+  admin user, create a dedicated long-lived token and store it in a `0600` file outside every repo (for example
   `~/.config/ha-mcp/token`); register `<ha-url>/api/mcp` with `oauth: false` and the header
   `Authorization: Bearer {file:<that file>}` (OpenCode). Never print the token or put it in a tracked file.
 - Tools that change state (`homeassistant__call_action`, `config__update_*`, `config__remove_*`,
   `config__reload_config_entry`, repair fix flows, Device control intents) follow the Safety rules
-  below: say what will change and get the owner's go-ahead first. The printer guard is only in
-  `ha-call.sh`; never switch the printer's power entity through the MCP server.
+  below: say what will change and get the owner's go-ahead first. The MCP path has **no**
+  printer guard (no print-state check; this rule is the only barrier): switch the printer's power
+  entity only with `ha-call.sh`, never through the MCP server, and never through a group or scene
+  that includes it.
 - Updates and restarts go through `homeassistant__call_action` (`update.install`, `homeassistant.restart`):
   read the release notes first, make sure a same-day HA backup exists, and get the go-ahead.
 

@@ -2,6 +2,8 @@
 
 - Date: 2026-12-19
 - Status: accepted
+- Note: the number 0006 was used before by "plain files over Terraform", since folded into
+  [0004](0004-tooling-choices.md). An older note that cites 0006 for tooling means that record.
 
 ## Decision
 Reach Home Assistant from agents through its built-in **Model Context Protocol** integration
@@ -14,9 +16,10 @@ through Client ID Metadata Documents and IndieAuth redirect rules, and a plain h
 browser sign-in per machine.
 
 The `remote-hosts` scripts stay: `ha-read.sh` and `ha-call.sh` remain the narrow, allowlisted path
-(and the only one with the printer guard). The MCP server (66 tools on 2026.12.2) is for broader reads
-and admin work: automations, scripts and traces, entity, device and area settings, repairs, history,
-system log and system health. It has no Marketplace-specific tools, but `homeassistant__call_action`
+for states, history, the logbook, the error log and guarded calls. `ha-call.sh` is the only HA path
+with the printer-power guard; `ha-read.sh` has none (it only reads). The MCP server (66 tools on
+2026.12.2) is for what the scripts cannot do: automations, scripts and traces, entity, device and
+area settings, repairs, statistics, system health and admin work. It has no Marketplace-specific tools, but `homeassistant__call_action`
 can call any action, including `update.install` and `homeassistant.restart`.
 
 ## Alternatives rejected
@@ -33,4 +36,7 @@ can call any action, including `update.install` and `homeassistant.restart`.
   is revoked in the HA profile (Security) when no longer needed.
 - `homeassistant__call_action` and the config tools change live state. The `remote-hosts` safety
   rules apply to them as to any other change: state the action and get the owner's go-ahead first.
+- Known gap: the MCP path has no printer-power guard. `homeassistant__call_action` could switch
+  the printer off mid-print, and nothing checks Moonraker first. The only barrier is the
+  `remote-hosts` rule that printer power goes through `ha-call.sh` alone, plus the go-ahead prompt.
 - Tool output (entity names, states, logs) is untrusted device data.
