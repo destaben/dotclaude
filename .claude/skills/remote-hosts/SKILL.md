@@ -109,19 +109,23 @@ When the session has Home Assistant MCP tools (its built-in `mcp_server` integra
 remote server), use them only for what the scripts cannot do:
 automation and script configs and traces, entity, device and area settings, repairs, statistics and
 system health, and admin changes. For states, the core config (`/api/config`), history, the logbook
-and the error log keep using `ha-read.sh` (bounded and allowlisted).
+and the error log keep using `ha-read.sh` (allowlisted; pipe it through `head`).
 - The token is **admin-scoped**: it can change configs, install updates and restart HA. Treat every
   MCP call with that in mind.
 - Setup (owner, once per machine): add the **Model Context Protocol** integration in HA; as an
   admin user, create a dedicated long-lived token and store it in a `0600` file outside every repo,
   with no trailing newline. The owner runs this in their own terminal, never through an agent's
   shell (zsh or bash; paste the token when it waits, it is not echoed and never lands on a command
-  line): `(umask 077; mkdir -p ~/.config/ha-mcp; rm -f ~/.config/ha-mcp/token; read -rs t; printf
-  '%s' "$t" > ~/.config/ha-mcp/token; chmod 600 ~/.config/ha-mcp/token); test -s
-  ~/.config/ha-mcp/token && echo ok`. The `rm -f` and `chmod` keep a rotated token out of an older
-  file's mode; no `ok` means the file is empty. Then register
+  line): `(umask 077; d=~/.config/ha-mcp; printf 'token: ' >&2; read -rs t; echo >&2; [ -n "$t" ]
+  || { echo 'empty: nothing changed' >&2; exit 1; }; mkdir -p "$d" && rm -f "$d/token" && printf '%s'
+  "$t" > "$d/token" && chmod 600 "$d/token" && echo ok)`. Empty input or Ctrl-C leaves an existing
+  token untouched; `rm -f` and `chmod` keep a rotated token out of an older file's mode; no `ok`
+  means the token was not saved (empty input, or an error above). Then register
   `https://<ha-host>/api/mcp` with `oauth: false` and the header `Authorization: Bearer {file:<that
   file>}` (OpenCode syntax). Never print the token or put it in a tracked file or a client config file.
+  Never read, `cat`, echo or quote the token file yourself (no Read tool on it either), not even to
+  debug a failing call; the MCP client reads it through `{file:...}`. To check it, ask the owner or
+  test only its mode and size (`stat`).
 - **HTTPS is the target; plain HTTP on the LAN is a temporary, accepted risk.** Over `http://` the
   admin token crosses the network in cleartext on every request. Until Home Assistant is served over
   TLS (for example behind a reverse proxy), an `http://` URL is allowed only on the home LAN: never

@@ -27,7 +27,7 @@ can call any action, including `update.install` and `homeassistant.restart`.
   an admin token, installed and updated outside Home Assistant's release process. The official
   server now covers most admin needs.
 - **Device control URL only (`/api/mcp/assist`):** safe but too narrow; it cannot read automations,
-  history or repairs, which is most of what the owner asked for.
+  traces or repairs, or make admin changes, which is most of what the owner asked for.
 - **OAuth sign-in:** no token file, but it depends on the client and Home Assistant agreeing on
   CIMD and redirect URIs, and each client and machine needs its own sign-in.
 
