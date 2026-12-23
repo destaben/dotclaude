@@ -116,11 +116,13 @@ and the error log keep using `ha-read.sh` (allowlisted; pipe it through `head`).
   admin user, create a dedicated long-lived token and store it in a `0600` file outside every repo,
   with no trailing newline. The owner runs this in their own terminal, never through an agent's
   shell (zsh or bash; paste the token when it waits, it is not echoed and never lands on a command
-  line): `(umask 077; d=~/.config/ha-mcp; printf 'token: ' >&2; read -rs t; echo >&2; [ -n "$t" ]
-  || { echo 'empty: nothing changed' >&2; exit 1; }; mkdir -p "$d" && rm -f "$d/token" && printf '%s'
-  "$t" > "$d/token" && chmod 600 "$d/token" && echo ok)`. Empty input or Ctrl-C leaves an existing
-  token untouched; `rm -f` and `chmod` keep a rotated token out of an older file's mode; no `ok`
-  means the token was not saved (empty input, or an error above). Then register
+  line): `(umask 077; d=~/.config/ha-mcp; printf 'token: ' >&2; read -rs t || { echo; echo 'no
+  Enter: nothing changed'; exit 1; } >&2; echo >&2; [ -n "$t" ] || { echo 'empty: nothing changed'
+  >&2; exit 1; }; mkdir -p "$d" && rm -f "$d/token.new" && printf '%s' "$t" > "$d/token.new" &&
+  chmod 600 "$d/token.new" && mv -f "$d/token.new" "$d/token" && echo ok)`. Empty input, Ctrl-C,
+  Ctrl-D or a failed write leaves an existing token untouched; the new file is written 0600 and only
+  then renamed over the old one, so a rotated token never inherits an older mode; no `ok` means the
+  token was not saved. Then register
   `https://<ha-host>/api/mcp` with `oauth: false` and the header `Authorization: Bearer {file:<that
   file>}` (OpenCode syntax). Never print the token or put it in a tracked file or a client config file.
   Never read, `cat`, echo or quote the token file yourself (no Read tool on it either), not even to

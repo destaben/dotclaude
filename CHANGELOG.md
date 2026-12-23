@@ -8,7 +8,7 @@ change was made, not just what changed — the diff already shows what.
 Updating Home Assistant and its Marketplace integrations needed admin actions that the REST scripts in
 `remote-hosts` cannot do, and the token for them lived only in a Mac Keychain, so a Linux session had to
 borrow a logged-in browser. Home Assistant 2026.12 ships an MCP server with an admin tool set (entity
-registry, repairs, history, automations, actions). Decision 0006 picks it over the community `ha-mcp`
+registry, repairs, automations, actions; history stays on `ha-read.sh`). Decision 0006 picks it over the community `ha-mcp`
 (third-party code holding an admin token) and over the narrow Device control URL. `remote-hosts` gains a
 short section: when to prefer the MCP tools, how the token is stored (a `0600` file read through
 `{file:...}`, never tracked), and that state-changing tools follow the same go-ahead rule while the printer
