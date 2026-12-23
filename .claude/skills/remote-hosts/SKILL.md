@@ -207,6 +207,14 @@ Recorded so a reviewer does not re-raise them as defects:
   lookup); a printer that is not listed is unguarded, and the caller must run `print-state.sh` first.
   The match is literal: if `printers.conf` names `printer.example` but another alias uses
   `HostName 192.0.2.50`, list that alias (or the address) as well.
+- **The Home Assistant MCP path has no printer-power guard** (decision 0006). It is a remote server
+  inside Home Assistant, so no script of this skill sits between the agent and
+  `homeassistant__call_action`, and nothing checks Moonraker before an action on the printer's power
+  entity runs. The barrier is a rule, not code: printer power goes only through `ha-call.sh` (which
+  runs `print-state.sh` and refuses unless idle), never through the MCP server, and every MCP change
+  needs the owner's go-ahead. Accepted because the MCP server is for admin work the scripts cannot do,
+  not for switching devices. A technical guard (an HA-side condition on the plug, or keeping the
+  printer's power entity out of the MCP token's reach) is an open option, not part of this skill.
 - **Aliases starting with `.` are refused** so `.`/`..` can never make the per-host output directory
   point at a parent directory.
 - **An unquoted value with spaces** (`PASSWORD=correct horse`) only has its first word redacted,

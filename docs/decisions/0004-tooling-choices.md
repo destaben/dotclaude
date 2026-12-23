@@ -38,7 +38,8 @@
    and `gh run watch` via Bash for this one operation, in the background, and
    says so. Everything else stays on the connector.
 7. **`remote-hosts`: ssh aliases, a private vault, and an HTTP check first for printers
-   (2026-11-07).** Administering the user's own machines goes through named aliases
+   (2026-11-07; amended 2026-12-19 by [0006](0006-home-assistant-official-mcp.md): Home Assistant's
+   official MCP server for admin reads and changes).** Administering the user's own machines goes through named aliases
    in `~/.ssh/config` with key-only, non-interactive ssh (`BatchMode`), not a
    device-specific MCP: nothing to install or keep running, and a missing key fails
    fast instead of hanging on a prompt the agent cannot answer. Instance facts
