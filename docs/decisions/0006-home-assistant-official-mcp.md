@@ -33,7 +33,9 @@ can call any action, including `update.install` and `homeassistant.restart`.
 
 ## Consequences
 - The token is an admin credential. It lives only in its file, is never printed or committed, and
-  is revoked in the HA profile (Security) when no longer needed.
+  is revoked in the HA profile (Security) when no longer needed. It is sent only to an `https://`
+  URL; over plain `http://` it would cross the network in cleartext on every request, so an `http://`
+  registration is the owner's explicit choice.
 - `homeassistant__call_action` and the config tools change live state. The `remote-hosts` safety
   rules apply to them as to any other change: state the action and get the owner's go-ahead first.
 - Known gap: the MCP path has no printer-power guard. `homeassistant__call_action` could switch

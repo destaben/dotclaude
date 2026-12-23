@@ -106,7 +106,7 @@ printer guard `printer_power_entity <entity_id>` plus `printer_moonraker <host[:
 
 ### Home Assistant MCP server (official)
 When the session has Home Assistant MCP tools (its built-in `mcp_server` integration registered as a
-remote server, decision 0006), use them only for what the scripts cannot do:
+remote server), use them only for what the scripts cannot do:
 automation and script configs and traces, entity, device and area settings, repairs, statistics and
 system health, and admin changes. For states, history, the logbook and the error log keep using
 `ha-read.sh` (bounded and allowlisted).
@@ -114,8 +114,14 @@ system health, and admin changes. For states, history, the logbook and the error
   MCP call with that in mind.
 - Setup (owner, once per machine): add the **Model Context Protocol** integration in HA; as an
   admin user, create a dedicated long-lived token and store it in a `0600` file outside every repo (for example
-  `~/.config/ha-mcp/token`); register `<ha-url>/api/mcp` with `oauth: false` and the header
-  `Authorization: Bearer {file:<that file>}` (OpenCode). Never print the token or put it in a tracked file.
+  `~/.config/ha-mcp/token`); register `https://<ha-host>/api/mcp` with `oauth: false` and the header
+  `Authorization: Bearer {file:<that file>}` (OpenCode syntax). Never print the token or put it in a
+  tracked file or a client config file.
+- Use an **`https://`** URL for the MCP server. Over plain `http://` (such as the `url` in `ha.conf`)
+  the admin token crosses the network in cleartext on every request; register an `http://` URL only
+  if the owner decides to accept that risk, and say so when you set it up.
+- Claude Code: registering this server with the token read from a file is not verified yet. Do not
+  paste the token into `claude mcp add` or into a config file; use the REST scripts there for now.
 - Tools that change state (`homeassistant__call_action`, `config__update_*`, `config__remove_*`,
   `config__reload_config_entry`, repair fix flows, Device control intents) follow the Safety rules
   below: say what will change and get the owner's go-ahead first. The MCP path has **no**
@@ -207,7 +213,7 @@ Recorded so a reviewer does not re-raise them as defects:
   lookup); a printer that is not listed is unguarded, and the caller must run `print-state.sh` first.
   The match is literal: if `printers.conf` names `printer.example` but another alias uses
   `HostName 192.0.2.50`, list that alias (or the address) as well.
-- **The Home Assistant MCP path has no printer-power guard** (decision 0006). It is a remote server
+- **The Home Assistant MCP path has no printer-power guard**. It is a remote server
   inside Home Assistant, so no script of this skill sits between the agent and
   `homeassistant__call_action`, and nothing checks Moonraker before an action on the printer's power
   entity runs. The barrier is a rule, not code: printer power goes only through `ha-call.sh` (which
