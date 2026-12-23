@@ -48,7 +48,9 @@ back to the user, who is asked directly with numbered options (and a push notifi
 - `/pr`: skips the test/review/doc steps for a change you've already verified
   yourself.
 - `remote-hosts` (skill): administering the user's own LAN devices over ssh,
-  read-only by default, plus guarded Home Assistant reads and calls and an
+  read-only by default, plus guarded Home Assistant reads and calls, Home Assistant's
+  official MCP server for admin work (rules in the skill's MCP section; see
+  [decision 0006](decisions/0006-home-assistant-official-mcp.md)) and an
   optional scheduled health check (details in its `SKILL.md`). It is not part of the change pipeline; see
   `docs/decisions/0004-tooling-choices.md`, item 7.
 - `/auto` (command) and `auto` (skill): the same stages after you approve the plan once,
