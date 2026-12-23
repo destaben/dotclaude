@@ -108,14 +108,15 @@ printer guard `printer_power_entity <entity_id>` plus `printer_moonraker <host[:
 When the session has Home Assistant MCP tools (its built-in `mcp_server` integration registered as a
 remote server), use them only for what the scripts cannot do:
 automation and script configs and traces, entity, device and area settings, repairs, statistics and
-system health, and admin changes. For states, history, the logbook and the error log keep using
-`ha-read.sh` (bounded and allowlisted).
+system health, and admin changes. For states, the core config (`/api/config`), history, the logbook
+and the error log keep using `ha-read.sh` (bounded and allowlisted).
 - The token is **admin-scoped**: it can change configs, install updates and restart HA. Treat every
   MCP call with that in mind.
 - Setup (owner, once per machine): add the **Model Context Protocol** integration in HA; as an
   admin user, create a dedicated long-lived token and store it in a `0600` file outside every repo,
-  created with that mode from the start (`umask 077; mkdir -p ~/.config/ha-mcp; cat >
-  ~/.config/ha-mcp/token`, paste, Ctrl-D, so the token never lands on a command line); register
+  created with that mode from the start and with no trailing newline (in zsh or bash: `umask 077;
+  mkdir -p ~/.config/ha-mcp; read -rs t; printf '%s' "$t" > ~/.config/ha-mcp/token; unset t`, then
+  paste; the token is not echoed and never lands on a command line); register
   `https://<ha-host>/api/mcp` with `oauth: false` and the header `Authorization: Bearer {file:<that
   file>}` (OpenCode syntax). Never print the token or put it in a tracked file or a client config file.
 - **HTTPS is the target; plain HTTP on the LAN is a temporary, accepted risk.** Over `http://` the
