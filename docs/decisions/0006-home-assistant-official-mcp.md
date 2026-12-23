@@ -16,7 +16,7 @@ through Client ID Metadata Documents and IndieAuth redirect rules, and a plain h
 browser sign-in per machine.
 
 The `remote-hosts` scripts stay: `ha-read.sh` and `ha-call.sh` remain the narrow, allowlisted path
-for states, history, the logbook, the error log and guarded calls. `ha-call.sh` is the only HA path
+for states, the core config, history, the logbook, the error log and guarded calls. `ha-call.sh` is the only HA path
 with the printer-power guard; `ha-read.sh` has none (it only reads). The MCP server (66 tools on
 2026.12.2) is for what the scripts cannot do: automations, scripts and traces, entity, device and
 area settings, repairs, statistics, system health and admin work. It has no Marketplace-specific tools, but `homeassistant__call_action`

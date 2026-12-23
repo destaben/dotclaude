@@ -43,7 +43,8 @@
    official MCP server for admin reads and changes).** Administering the user's own machines goes through named aliases
    in `~/.ssh/config` with key-only, non-interactive ssh (`BatchMode`), not a
    device-specific MCP: for ssh access there is nothing to install or keep running, and a missing key fails
-   fast instead of hanging on a prompt the agent cannot answer. Instance facts
+   fast instead of hanging on a prompt the agent cannot answer. Home Assistant is the
+   exception: its official MCP server is used for admin work (see 0006). Instance facts
    (addresses, services, restore plans) live in a separate private vault repo, never
    here, because this repo is public (CLAUDE.md, "Public or shared projects"). For
    printers the first look is a single HTTP request to Moonraker, because heavy

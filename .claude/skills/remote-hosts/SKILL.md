@@ -114,9 +114,12 @@ and the error log keep using `ha-read.sh` (bounded and allowlisted).
   MCP call with that in mind.
 - Setup (owner, once per machine): add the **Model Context Protocol** integration in HA; as an
   admin user, create a dedicated long-lived token and store it in a `0600` file outside every repo,
-  created with that mode from the start and with no trailing newline (in zsh or bash: `umask 077;
-  mkdir -p ~/.config/ha-mcp; read -rs t; printf '%s' "$t" > ~/.config/ha-mcp/token; unset t`, then
-  paste; the token is not echoed and never lands on a command line); register
+  with no trailing newline. The owner runs this in their own terminal, never through an agent's
+  shell (zsh or bash; paste the token when it waits, it is not echoed and never lands on a command
+  line): `(umask 077; mkdir -p ~/.config/ha-mcp; rm -f ~/.config/ha-mcp/token; read -rs t; printf
+  '%s' "$t" > ~/.config/ha-mcp/token; chmod 600 ~/.config/ha-mcp/token); test -s
+  ~/.config/ha-mcp/token && echo ok`. The `rm -f` and `chmod` keep a rotated token out of an older
+  file's mode; no `ok` means the file is empty. Then register
   `https://<ha-host>/api/mcp` with `oauth: false` and the header `Authorization: Bearer {file:<that
   file>}` (OpenCode syntax). Never print the token or put it in a tracked file or a client config file.
 - **HTTPS is the target; plain HTTP on the LAN is a temporary, accepted risk.** Over `http://` the
@@ -221,14 +224,9 @@ Recorded so a reviewer does not re-raise them as defects:
   lookup); a printer that is not listed is unguarded, and the caller must run `print-state.sh` first.
   The match is literal: if `printers.conf` names `printer.example` but another alias uses
   `HostName 192.0.2.50`, list that alias (or the address) as well.
-- **The Home Assistant MCP path has no printer-power guard**. It is a remote server
-  inside Home Assistant, so no script of this skill sits between the agent and
-  `homeassistant__call_action`, and nothing checks Moonraker before an action on the printer's power
-  entity runs. The barrier is a rule, not code: printer power goes only through `ha-call.sh` (which
-  runs `print-state.sh` and refuses unless idle), never through the MCP server, and every MCP change
-  needs the owner's go-ahead. Accepted because the MCP server is for admin work the scripts cannot do,
-  not for switching devices. A technical guard (an HA-side condition on the plug, or keeping the
-  printer's power entity out of the MCP token's reach) is an open option, not part of this skill.
+- **The Home Assistant MCP path has no printer-power guard**: an accepted trade-off. The server runs
+  inside Home Assistant, so no script of this skill can sit in front of it; the rule lives in the MCP
+  section above. A technical guard (an HA-side condition on the plug) is separate, planned work.
 - **`ha-call.sh` checks the print state, then switches**, with no lock and no re-check, so a print
   that starts in the moment between the two requests is not caught. Accepted: Moonraker offers no
   lock that Home Assistant would honour, and the window is a fraction of a second.
