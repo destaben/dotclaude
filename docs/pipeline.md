@@ -73,48 +73,11 @@ back to the user, who is asked directly with numbered options (and a push notifi
   owner adds any block rule in the AdGuard UI), and applies a source-side fix only with approval. Outside the change
   pipeline; see `docs/decisions/0004-tooling-choices.md`, item 14.
 
-## GitHub PR review (`.github/workflows/claude-pr-review.yml`)
-This workflow is dotclaude's own project-specific CI — it is *not* installed
-by `install.py`; to use it in another repo, project-scope install the agents
-there too (see the README's Install section) and copy this workflow file in,
-together with `.github/scripts/check_review.py` (without it no review is posted) and, optionally,
-`.github/scripts/review_context.py` (without it every pass is a full first pass with no ledger).
-It runs the same `bug-hunter` agent against a GitHub pull request, instead of
-a local diff, followed by the `documenter` — no new agent, see
-`docs/decisions/0001-pipeline-and-agents.md`. Triggered on every
-same-repo PR (opened/synchronize/reopened/ready_for_review; fork PRs are skipped) on Haiku at
-low effort, by commenting
-`@claude review` (owner, members and collaborators only; this path does also
-run on fork PRs when a trusted user asks for it), or manually via
-`workflow_dispatch` (see
-`docs/decisions/0002-cost-and-quota.md`). Draft PRs are skipped until ready, and
-a newer run on the same PR cancels the one in progress. The agent's final
-message is the review; a workflow step posts it, so the agent has no
-write tools. That step posts a *finished* review, or the "not reviewed" notice described below: a review message must start
-with `## Review of PR #<n>` and end with
-`Result: <total> findings (<severe> severe, <non-severe> non-severe)`
-(`.github/scripts/check_review.py`, copy it with the workflow). An incomplete
-message, such as a "waiting for the agents" status, is retried once; if it is
-still incomplete, a "not reviewed" notice is posted instead (once per run, no dedupe across pushes) (the
-unfinished text never is) and the job stays green. The workflow writes the PR diff
-to `.review-diff.patch` first, because the agents can only `Read` the workspace. A review that
-contains the value of one of the job's tokens is never posted either (exit 2,
-no retry). The post also requires the action step to have succeeded; if it
-failed, the job fails and nothing is posted or retried. The review is advisory: a
-prompt-injected diff can still influence what it says. Reviews have memory: the first pass
-runs a fixed checklist, every finding has a stable id, and the comment carries a ledger before the `Result:` line (the posted comment ends with the hidden marker)
-(open, fixed, justified, withdrawn); a hidden marker records the reviewed commit, and
-`.github/scripts/review_context.py` hands the next run that ledger, the diff since then and
-the author's justifications (copy it with the workflow, it is best effort). Inactive until you
-add a `CLAUDE_CODE_OAUTH_TOKEN` repository secret. There is no API-key
-fallback: when the subscription quota runs out, the run fails and posts nothing.
-
-To wait for a run's review after a push, `github-ops` uses `gh run watch` (see
-`docs/decisions/0004-tooling-choices.md`, item 6); that wait does not change the
-severity routing of `/release`.
-
 ## PR and issue templates
-Unlike the workflow above, these *are* personal and portable — see
+PR reviews run locally via `/release` (`bug-hunter` + `documenter`); there is no
+automated CI PR-review workflow.
+
+The PR and issue templates *are* personal and portable — see
 `docs/decisions/0003-shipped-config-is-portable.md`. The
 source lives at `.github/pull_request_template.md` and
 `.github/ISSUE_TEMPLATE/*.yml` (also usable natively by GitHub for PRs/issues

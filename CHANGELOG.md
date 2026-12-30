@@ -3,6 +3,19 @@
 All notable changes to this repo are recorded here. Entries explain why a
 change was made, not just what changed — the diff already shows what.
 
+## 2026-12-30 — Remove automated Claude PR review CI; keep reviews local
+
+The owner no longer uses Claude and wants all PR reviews handled locally via
+`/release` (`bug-hunter` + `documenter`) rather than by a GitHub Actions review
+bot. Removed `.github/workflows/claude-pr-review.yml`, its helper scripts
+(`.github/scripts/check_review.py` and `.github/scripts/review_context.py`),
+their unit tests (`tests/test_check_review.py` and
+`tests/test_review_context.py`), and the repository's `CLAUDE_CODE_OAUTH_TOKEN`
+Actions secret. Updated `bug-hunter`, `github-ops`, `release-policy`,
+`antigravity/rules/google-only.md`, `README.md`, `docs/pipeline.md`, and
+decision records `0002`/`0007` so no instruction refers to triggering or waiting
+on automated CI PR reviews.
+
 ## 2026-12-30 — `antigravity/`: repository-owned Google Antigravity plugin source
 
 The owner's Google-only Antigravity profile lived only in the local

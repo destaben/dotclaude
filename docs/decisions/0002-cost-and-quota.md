@@ -1,8 +1,10 @@
 # 0002 — Cost, quota, and automatic PR review
 
 - Date: 2026-10-25 (consolidates the former 0007 and 0011); amended
-  2026-11-08 (finished-review gate, secret-leak defence)
-- Status: accepted; review again if usage patterns change
+  2026-11-08 (finished-review gate, secret-leak defence); amended 2026-12-30
+  (automatic Claude PR review workflow, helper scripts, and GitHub secret
+  removed — PR reviews now run locally via `/release`)
+- Status: partially superseded (Claude PR review CI removed 2026-12-30)
 
 ## Context
 The pipeline runs on a Claude Pro subscription, heavy on weekends and light on
