@@ -300,6 +300,137 @@ class MergeSettingsJsonTest(unittest.TestCase):
             self.assertFalse((target / "settings.json").exists())
 
 
+class AntigravityInstallTest(unittest.TestCase):
+    def test_antigravity_mode_copies_repo_plugin_and_preserves_local_items(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "migrated-settings"
+            local_memory = target / "skills" / "owner-memory" / "SKILL.md"
+            local_memory.parent.mkdir(parents=True)
+            local_memory.write_text("private memory stays local\n")
+            local_mcp = target / "mcp_config.json"
+            local_mcp.write_text('{"mcpServers":{"local":{}}}\n')
+            local_skill = target / "skills" / "third-party" / "SKILL.md"
+            local_skill.parent.mkdir(parents=True)
+            local_skill.write_text("unmanaged skill\n")
+
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = install.main(["--mode", "antigravity", "--target", str(target), "--copy"])
+
+            self.assertEqual(code, 0)
+            self.assertTrue((target / "plugin.json").is_file())
+            self.assertTrue((target / "agents" / "planner.md").is_file())
+            self.assertTrue((target / "rules" / "google-only.md").is_file())
+            self.assertTrue((target / "skills" / "auto" / "SKILL.md").is_file())
+            self.assertEqual(local_memory.read_text(), "private memory stays local\n")
+            self.assertEqual(local_mcp.read_text(), '{"mcpServers":{"local":{}}}\n')
+            self.assertEqual(local_skill.read_text(), "unmanaged skill\n")
+
+    def test_antigravity_default_symlinks_repo_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "migrated-settings"
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = install.main(["--mode", "antigravity", "--target", str(target)])
+            self.assertEqual(code, 0)
+            manifest = target / "plugin.json"
+            skill = target / "skills" / "auto" / "SKILL.md"
+            self.assertTrue(manifest.is_symlink())
+            self.assertTrue(skill.is_symlink())
+            self.assertEqual(manifest.resolve(), REPO_ROOT / "antigravity" / "plugin.json")
+            self.assertEqual(skill.resolve(), REPO_ROOT / "antigravity" / "skills" / "auto" / "SKILL.md")
+
+    def test_antigravity_switches_between_identical_copy_and_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "migrated-settings"
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(install.main(["--mode", "antigravity", "--target", str(target), "--copy"]), 0)
+            manifest = target / "plugin.json"
+            self.assertFalse(manifest.is_symlink())
+
+            # Dry-run reports conversion without changing the copy.
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(install.main(["--mode", "antigravity", "--target", str(target), "--dry-run"]), 0)
+            self.assertFalse(manifest.is_symlink())
+
+            # Switching identical copies to symlinks succeeds without --force.
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(install.main(["--mode", "antigravity", "--target", str(target)]), 0)
+            self.assertTrue(manifest.is_symlink())
+            self.assertEqual(manifest.resolve(), REPO_ROOT / "antigravity" / "plugin.json")
+
+            # Switching symlinks back to copies with --copy also succeeds.
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(install.main(["--mode", "antigravity", "--target", str(target), "--copy"]), 0)
+            self.assertFalse(manifest.is_symlink())
+            self.assertEqual(manifest.read_bytes(), (REPO_ROOT / "antigravity" / "plugin.json").read_bytes())
+
+    def test_antigravity_conflict_is_preserved_without_force(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "migrated-settings"
+            target.mkdir()
+            manifest = target / "plugin.json"
+            manifest.write_text("user-owned plugin manifest\n")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = install.main(["--mode", "antigravity", "--target", str(target), "--copy"])
+            self.assertEqual(code, 1)
+            self.assertEqual(manifest.read_text(), "user-owned plugin manifest\n")
+
+    def test_antigravity_dry_run_does_not_create_target_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "migrated-settings"
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = install.main(["--mode", "antigravity", "--target", str(target), "--copy", "--dry-run"])
+            self.assertEqual(code, 0)
+            self.assertFalse(target.exists())
+
+    def test_antigravity_force_updates_only_repo_managed_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "migrated-settings"
+            managed = target / "skills" / "auto" / "SKILL.md"
+            managed.parent.mkdir(parents=True)
+            managed.write_text("old local copy\n")
+            local_memory = target / "skills" / "owner-memory" / "SKILL.md"
+            local_memory.parent.mkdir(parents=True)
+            local_memory.write_text("private memory\n")
+
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = install.main(["--mode", "antigravity", "--target", str(target), "--copy", "--force"])
+
+            self.assertEqual(code, 0)
+            self.assertIn("Google-only", managed.read_text())
+            self.assertEqual(local_memory.read_text(), "private memory\n")
+
+    def test_antigravity_uninstall_removes_only_unchanged_repo_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "migrated-settings"
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(install.main(["--mode", "antigravity", "--target", str(target), "--copy"]), 0)
+            local_memory = target / "skills" / "owner-memory" / "SKILL.md"
+            local_memory.parent.mkdir(parents=True)
+            local_memory.write_text("private memory\n")
+            local_mcp = target / "mcp_config.json"
+            local_mcp.write_text("local MCP config\n")
+            extra = target / "skills" / "auto" / "local-note.md"
+            extra.write_text("keep this local file\n")
+            (target / "skills" / "auto" / "SKILL.md").write_text("user-edited skill\n")
+
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = install.main(["--mode", "antigravity", "--target", str(target), "--uninstall"])
+
+            self.assertEqual(code, 0)
+            self.assertFalse((target / "plugin.json").exists())
+            self.assertTrue(local_memory.exists())
+            self.assertTrue(local_mcp.exists())
+            self.assertEqual(extra.read_text(), "keep this local file\n")
+            self.assertEqual((target / "skills" / "auto" / "SKILL.md").read_text(), "user-edited skill\n")
+            self.assertTrue(target.exists())
+
+    def test_antigravity_default_target(self):
+        self.assertEqual(
+            install.default_target("antigravity"),
+            Path.home() / ".gemini" / "config" / "plugins" / "migrated-settings",
+        )
+
+
 class UninstallTest(unittest.TestCase):
     def test_removes_unmodified_installed_files_but_not_edited_ones(self):
         with tempfile.TemporaryDirectory() as tmp:

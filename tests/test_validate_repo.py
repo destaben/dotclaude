@@ -32,6 +32,46 @@ def build_minimal_valid_repo(root: Path) -> None:
     )
 
 
+def build_antigravity_plugin(root: Path, *, trigger="always_on") -> None:
+    plugin = root / "antigravity"
+    (plugin / "agents").mkdir(parents=True)
+    (plugin / "rules").mkdir()
+    (plugin / "skills" / "demo-skill").mkdir(parents=True)
+    (plugin / "plugin.json").write_text(json.dumps({
+        "name": "migrated-settings",
+        "displayName": "Google-only profile",
+        "version": "1.0.0",
+        "description": "A portable Antigravity plugin.",
+    }))
+    (plugin / "agents" / "planner.md").write_text(
+        """---
+name: planner
+description: read-only planner
+subagent: true
+mainAgent: false
+tools: [read_file]
+---
+Plan.
+"""
+    )
+    (plugin / "rules" / "google-only.md").write_text(
+        f"""---
+trigger: {trigger}
+description: Google-only rules
+---
+Use Gemini.
+"""
+    )
+    (plugin / "skills" / "demo-skill" / "SKILL.md").write_text(
+        """---
+name: demo-skill
+description: a portable skill
+---
+Do the task.
+"""
+    )
+
+
 def build_opencode_ladder(root: Path, rungs=None) -> None:
     """Write a minimal valid OpenCode delegation ladder under `opencode/`."""
     if rungs is None:
@@ -362,6 +402,32 @@ class ValidateRepoTest(unittest.TestCase):
         for sub in ("agents", "commands"):
             for path in (REPO_ROOT / ".claude" / sub).glob("*.md"):
                 self.assertNotIn(".claude/skills/", path.read_text(encoding="utf-8"), path.name)
+
+
+class ValidateAntigravityPluginTest(unittest.TestCase):
+    def _repo(self, trigger="always_on"):
+        tmp = tempfile.TemporaryDirectory()
+        root = Path(tmp.name)
+        build_minimal_valid_repo(root)
+        build_antigravity_plugin(root, trigger=trigger)
+        self.addCleanup(tmp.cleanup)
+        return root
+
+    def test_valid_antigravity_plugin_passes(self):
+        root = self._repo()
+        self.assertEqual(validate_repo.run_all_checks(root), [])
+
+    def test_invalid_rule_trigger_fails(self):
+        root = self._repo(trigger="alwaysOn")
+        errors = validate_repo.run_all_checks(root)
+        self.assertTrue(any("Antigravity rule" in e and "trigger" in e for e in errors), errors)
+
+    def test_active_plugin_cannot_run_claude_cli(self):
+        root = self._repo()
+        skill = root / "antigravity" / "skills" / "demo-skill" / "SKILL.md"
+        skill.write_text(skill.read_text() + "\nRun claude -p for evaluation.\n")
+        errors = validate_repo.run_all_checks(root)
+        self.assertTrue(any("must not invoke the Claude CLI" in e for e in errors), errors)
 
 
 if __name__ == "__main__":

@@ -263,6 +263,10 @@ def check_shipped_files_are_repo_agnostic(errors: list, repo_root: Path) -> None
     if pr_template.is_file():
         shipped_files.append(pr_template)
     shipped_files.extend(sorted((repo_root / ".github" / "ISSUE_TEMPLATE").glob("*.yml")))
+    antigravity = repo_root / "antigravity"
+    if antigravity.is_dir():
+        for suffix in ("*.md", "*.yml", "*.yaml", "*.json"):
+            shipped_files.extend(sorted(antigravity.rglob(suffix)))
 
     for path in shipped_files:
         text = path.read_text(encoding="utf-8").lower()
@@ -270,6 +274,50 @@ def check_shipped_files_are_repo_agnostic(errors: list, repo_root: Path) -> None
         for pattern in REPO_SPECIFIC_PATTERNS:
             if pattern in text:
                 fail(errors, f"{rel}: contains repo-specific reference '{pattern}' — shipped files must stay project-agnostic")
+
+
+ANTIGRAVITY_RULE_TRIGGERS = {"always_on", "manual", "model_decision", "glob"}
+
+
+def check_antigravity_plugin(errors: list, repo_root: Path) -> None:
+    """Validate the repository-owned Antigravity plugin without inspecting local extras."""
+    plugin = repo_root / "antigravity"
+    if not plugin.exists():
+        return
+
+    manifest = plugin / "plugin.json"
+    if not manifest.is_file():
+        fail(errors, "antigravity/plugin.json is missing")
+    else:
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as exc:
+            fail(errors, f"antigravity/plugin.json is not valid JSON ({exc})")
+            data = {}
+        for field in ("name", "displayName", "version", "description"):
+            if not isinstance(data.get(field), str) or not data[field].strip():
+                fail(errors, f"antigravity/plugin.json is missing a non-empty '{field}'")
+
+    for path in sorted((plugin / "agents").glob("*.md")):
+        fm = check_frontmatter(
+            path, errors, repo_root,
+            required=("name", "description", "subagent", "mainAgent", "tools"),
+        )
+        if fm.get("subagent") not in ("true", "false"):
+            fail(errors, f"{_rel(path, repo_root)}: subagent must be true or false")
+        if fm.get("mainAgent") not in ("true", "false"):
+            fail(errors, f"{_rel(path, repo_root)}: mainAgent must be true or false")
+
+    for path in sorted((plugin / "rules").glob("*.md")):
+        fm = check_frontmatter(path, errors, repo_root, required=("trigger",))
+        if fm.get("trigger") not in ANTIGRAVITY_RULE_TRIGGERS:
+            fail(errors, f"{_rel(path, repo_root)}: invalid Antigravity rule trigger")
+
+    for path in sorted((plugin / "skills").glob("*/SKILL.md")):
+        check_frontmatter(path, errors, repo_root, required=("name", "description"))
+        text = path.read_text(encoding="utf-8").lower()
+        if re.search(r"\bclaude\s+-p\b", text):
+            fail(errors, f"{_rel(path, repo_root)}: active Antigravity skill must not invoke the Claude CLI")
 
 
 def run_all_checks(repo_root: Path) -> list:
@@ -284,6 +332,7 @@ def run_all_checks(repo_root: Path) -> list:
     check_readme_pipeline(errors, repo_root, agent_names, command_names)
     check_no_secrets(errors, repo_root)
     check_shipped_files_are_repo_agnostic(errors, repo_root)
+    check_antigravity_plugin(errors, repo_root)
     return errors
 
 

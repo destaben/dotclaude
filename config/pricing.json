@@ -1,7 +1,7 @@
 {
   "_comment": "USD per 1M tokens, first-party API list prices. This is a cache with a limited shelf life, not a source of truth — see _fetched_at/_max_age_days and the session-cost-report skill for the refresh procedure.",
   "_source": "https://docs.claude.com/en/docs/about-claude/pricing",
-  "_fetched_at": "2026-11-29",
+  "_fetched_at": "2026-12-30",
   "_max_age_days": 30,
   "_caveats": [
     "session_cost.py bills cache-creation and cache-read tokens at the same input_per_mtok rate as regular input. Real cache reads are cheaper ($0.20/MTok for claude-opus-5-5 and claude-sonnet-5, $0.10 for claude-sonnet-5-5), so the script's estimate is conservative (slightly overstates cost), never understates it.",

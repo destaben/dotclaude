@@ -1,0 +1,6 @@
+{
+  "name": "migrated-settings",
+  "displayName": "Dotclaude Google-only profile",
+  "version": "1.2.0",
+  "description": "Repository-managed Antigravity rules, custom agents, and skills. Account credentials, MCP settings, and personal memory remain local."
+}

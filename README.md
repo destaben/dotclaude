@@ -1,27 +1,33 @@
 # dotclaude
 
-Personal Claude Code configuration: global rules, agents, skills, commands,
-and a non-blocking change pipeline. Public, MIT-licensed, no secrets.
+Personal coding-agent configuration: Claude Code defaults plus a Google-only
+Antigravity plugin, global rules, agents, skills, and a non-blocking change
+pipeline. Public, MIT-licensed, no secrets.
 
-> **This repo is not a project you work inside — it's the source for config
-> that gets *installed* into `~/.claude/` (or a project's own `.claude/`) and
-> used everywhere else.** Everything under `.claude/`, plus `CLAUDE.md` and
-> the GitHub templates, must stay agnostic to dotclaude's own layout — never
-> assume some other project has a `docs/decisions/`, a `docs/plans/`, this
-> repo's test runner, or any other dotclaude-specific structure just because
-> dotclaude itself does. `scripts/validate_repo.py` enforces this
-> automatically on every change (see `docs/decisions/0003-shipped-config-is-portable.md`).
-> Only `scripts/validate_repo.py`, `tests/`, and the `docs/` folder are
-> dotclaude's own dev tooling — those are never installed anywhere.
+> **This repo is the source for config installed into `~/.claude/` (or a
+> project's `.claude/`) and the global Antigravity plugin under
+> `~/.gemini/config/plugins/migrated-settings`.** Shipped files must stay
+> project-agnostic: never assume another project has `docs/decisions/`,
+> `docs/plans/`, this repo's test runner, or any other dotclaude-specific
+> structure. `scripts/validate_repo.py` checks that contract. Antigravity's
+> account credentials, MCP server paths, personal memory, and imported
+> third-party skills remain local and are deliberately not installed from Git.
+> Only repo-owned plugin files are managed; local-only files in the Antigravity
+> plugin directory are preserved.
+> `scripts/validate_repo.py`, `tests/`, and `docs/` are repo tooling, not installed.
 
 ## Install
 
 ```
-python3 scripts/install.py                 # user scope (default): -> ~/.claude/
-python3 scripts/install.py --mode project --target /path/to/some/repo
-python3 scripts/install.py --copy           # copy instead of symlink (default: symlink)
-python3 scripts/install.py --dry-run        # preview with no changes
-python3 scripts/install.py --uninstall      # remove what a prior run installed
+python3 scripts/install.py                                  # Claude Code user scope
+python3 scripts/install.py --mode project --target /path/to/repo
+python3 scripts/install.py --mode antigravity --dry-run      # preview Google plugin install
+python3 scripts/install.py --mode antigravity                # install/update Antigravity plugin
+python3 scripts/install.py --mode antigravity --copy         # copy instead of symlink
+python3 scripts/install.py --mode antigravity --uninstall    # remove unchanged repo-owned plugin files
+python3 scripts/install.py --copy                            # Claude Code: copy instead of symlink
+python3 scripts/install.py --dry-run                         # Claude Code: preview only
+python3 scripts/install.py --uninstall                      # Claude Code: uninstall managed files
 ```
 
 - **User scope** (default): installs `CLAUDE.md`, `.claude/settings.json`,
@@ -33,25 +39,43 @@ python3 scripts/install.py --uninstall      # remove what a prior run installed
   `~/.claude/scripts/headset-connected.sh`, the installer skips it: delete it or
   run once with `--force`.
 - **Project scope**: installs `CLAUDE.md` and `.claude/{agents,commands,skills}`
-  into one specific project. Use project scope for a project where you want a
-  GitHub Actions workflow (like `claude-pr-review.yml`) to see these agents — a
-  CI runner only checks out that project, not your `~/.claude/`. The workflow and
-  its `.github/scripts/check_review.py` and `review_context.py` are copied by hand, not by `install.py`.
-- Everything is symlinked (or copied with `--copy`) whole, **except
-  `settings.json`, which is merged** — every run, not just the first. Your
-  existing `hooks`, `theme`, `model`, or anything else dotclaude doesn't own
-  is left untouched; only `permissions` (unioned) and `statusLine`/`model`
-  (added only if entirely absent) come from dotclaude, and a run that
-  changes nothing reports `unchanged`. See
+  into one specific project. A GitHub Actions runner only checks out that
+  project, not your `~/.claude/`; workflow files and their helper scripts are
+  copied by hand, not by `install.py`.
+- **Antigravity scope**: installs files from `antigravity/` into
+  `~/.gemini/config/plugins/migrated-settings/`. It installs only repo-owned
+  files; local `mcp_config.json`, Google sign-in, permissions, memory, imported
+  third-party skills, and archived legacy skills are left untouched. Plugin
+  files are symlinked by default; use `--copy` if Antigravity doesn't follow
+  symlinks. `--force` replaces only conflicting repo-owned files. Uninstall
+  removes only unchanged repo-owned files and leaves local extras in place.
+- Claude Code files are symlinked or copied whole, except `settings.json`,
+  which is merged without touching unrelated keys. See
   `docs/decisions/0003-shipped-config-is-portable.md`.
-- The installer never overwrites a file that already differs from this
-  repo's version unless you pass `--force`; it never touches files it didn't
-  create itself. `--uninstall` leaves `settings.json` alone entirely (it's
-  merged content, not a file this installer fully owns).
+- Existing conflicts are skipped unless `--force` is passed. Antigravity
+  installs each repo-managed file separately, so local-only files and extra
+  plugin components survive both updates and uninstall. `--uninstall` leaves
+  Claude Code `settings.json` alone because it is merged, not owned.
 
-Personal overrides (API keys, local-only permissions) go in that project's
-`.claude/settings.local.json`, which is gitignored — never in
+Personal Claude Code overrides (API keys, local-only permissions) go in that
+project's `.claude/settings.local.json`, which is gitignored — never in
 `.claude/settings.json`.
+
+### Antigravity setup
+
+The repository-managed plugin contains only portable Google-only rules,
+converted agents, and dotclaude-owned skills. Choose a Gemini model in the
+Antigravity model picker. To use Calendar, Gmail, Drive, Docs, Sheets, or Slides,
+install and authorize the official Google Workspace plugin in **Plugins →
+Marketplace**; skill files do not create OAuth connections. Set tool permissions
+in **Settings → Permissions** because those app-managed settings are not stored
+in this repository. Local memory, MCP command paths, and imported third-party
+skills remain untracked and are preserved by the installer.
+
+The repository's optional `claude-pr-review.yml` workflow is not part of the
+Antigravity plugin. If its `CLAUDE_CODE_OAUTH_TOKEN` secret is configured, GitHub
+may still run a Claude review; disable that workflow/secret separately if the
+repo must make no Claude calls.
 
 ## Components
 
@@ -69,6 +93,14 @@ Personal overrides (API keys, local-only permissions) go in that project's
 | Command | `/release` | Full pipeline: tests → bug-hunter → docs → PR |
 | Command | `/pr` | Commit and open a PR without the full pipeline |
 | Skill | `commit-and-pr`, `github-ops`, `testing-mindset`, `release-policy`, `council-policy`, `token-budget`, `session-cost-report`, `remote-hosts`, `auto`, `worker` (needs an owner-listed SSH host with Docker: see "What the owner's host must provide" in its SKILL.md), `mcp-gmail-ops`, `mcp-drive-ops`, `mcp-calendar-ops`, `mcp-docs-ops`, `browser-ops`, `codebase-memory-ops`, `adguard-ops` (passive AdGuard Home DNS analysis; needs an AdGuard Home instance and a vault, see its SKILL.md), `telegram-ops` (read and verify messages in Telegram Desktop through computer use, or through `agent-desktop` when the computer-use tools are absent or the user names it), `ps4-ops` (discover, register, view and drive a PS4 on the LAN with chiaki-ng; computer use on a Mac, bundled scripts and named Settings shortcuts on Linux GNOME/Wayland), `agent-desktop-ops` (drive native apps from the shell with the `agent-desktop` CLI, the alternative when the computer-use tools are not available, as in OpenCode) | See `.claude/skills/*/SKILL.md` |
+
+### Google Antigravity profile
+
+`antigravity/` is the repository-owned Antigravity plugin. It uses Gemini only,
+keeps the existing approval/test/release rules, and adapts `/auto` to bounded
+Antigravity `/goal` work. The old resumable Claude `auto` supervisor and remote
+Claude `worker` are not run from this profile; a Google-native resumable worker
+is not provided. Claude-only widget and browser-control skills are not bundled.
 
 See `docs/pipeline.md` for the prose walkthrough and `docs/references.md` for
 what was adapted from [awesome-copilot](https://github.com/github/awesome-copilot).
