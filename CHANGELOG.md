@@ -27,6 +27,18 @@ active-skill constraints (no `claude -p`), includes `antigravity/` in the repo-a
 and scans `.sh` and `.template` files for leaked emails or home paths. The boundary and
 trade-offs are recorded in `docs/decisions/0007-antigravity-plugin.md`.
 
+## 2026-12-19 — Home Assistant's official MCP server
+
+Updating Home Assistant and its Marketplace integrations needed admin actions that the REST scripts in
+`remote-hosts` cannot do, and the token for them lived only in a Mac Keychain, so a Linux session had to
+borrow a logged-in browser. Home Assistant 2026.12 ships an MCP server with an admin tool set (entity
+registry, repairs, automations, actions; history stays on `ha-read.sh`). Decision 0006 picks it over the community `ha-mcp`
+(third-party code holding an admin token) and over the narrow Device control URL. `remote-hosts` gains a
+short section: when to prefer the MCP tools, how the token is stored (a `0600` file read through
+`{file:...}`, never tracked), and that state-changing tools follow the same go-ahead rule while the printer
+guard stays in `ha-call.sh` only. The cost: an admin token on disk (HTTPS is the target; plain HTTP is a temporary, LAN-only risk), two ways to reach HA, and no
+printer-power guard on the MCP path, so printer power stays a rule: `ha-call.sh` only.
+
 ## 2026-12-07 — `agent-desktop-ops`: native apps from the shell when computer use is missing
 
 Asked to check a Telegram report from OpenCode, the session found no `mcp__computer-use__*` tools,

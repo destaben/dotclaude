@@ -1,6 +1,7 @@
 # 0004 — Tooling choices
 
-- Date: 2026-10-25 (consolidates the former 0003, 0004, and 0006); items 5, 6, 7 and 9 added 2026-11-01, 2026-11-07, 2026-11-07 and 2026-11-07 respectively; item 8 added 2026-11-08, item 10 added 2026-11-09 and item 11 added 2026-11-10 and items 12 and 13 added 2026-11-10; item 14 added 2026-11-28
+- Date: 2026-10-25 (consolidates the former 0003, 0004, and 0006 "plain files over Terraform"; the number 0006 now
+  belongs to an unrelated record); items 5, 6, 7 and 9 added 2026-11-01, 2026-11-07, 2026-11-07 and 2026-11-07 respectively; item 8 added 2026-11-08, item 10 added 2026-11-09 and item 11 added 2026-11-10 and items 12 and 13 added 2026-11-10; item 14 added 2026-11-28; item 7 amended 2026-12-19 by 0006
 - Status: accepted; the license awaits your final confirmation
 
 1. **GitHub MCP connector by default, not `gh`.** Per your instruction, as
@@ -38,10 +39,12 @@
    and `gh run watch` via Bash for this one operation, in the background, and
    says so. Everything else stays on the connector.
 7. **`remote-hosts`: ssh aliases, a private vault, and an HTTP check first for printers
-   (2026-11-07).** Administering the user's own machines goes through named aliases
+   (2026-11-07; amended 2026-12-19 by [0006](0006-home-assistant-official-mcp.md): Home Assistant's
+   official MCP server for admin reads and changes).** Administering the user's own machines goes through named aliases
    in `~/.ssh/config` with key-only, non-interactive ssh (`BatchMode`), not a
-   device-specific MCP: nothing to install or keep running, and a missing key fails
-   fast instead of hanging on a prompt the agent cannot answer. Instance facts
+   device-specific MCP: for ssh access there is nothing to install or keep running, and a missing key fails
+   fast instead of hanging on a prompt the agent cannot answer. Home Assistant is the
+   exception: its official MCP server is used for admin work (see 0006). Instance facts
    (addresses, services, restore plans) live in a separate private vault repo, never
    here, because this repo is public (CLAUDE.md, "Public or shared projects"). For
    printers the first look is a single HTTP request to Moonraker, because heavy
