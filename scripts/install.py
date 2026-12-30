@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
-"""Install this dotclaude config into ~/.claude (user scope, default) or a
-project's own .claude/ (project scope).
+"""Install dotclaude config into Claude Code or Google Antigravity.
 
-This script, scripts/validate_repo.py, tests/, and everything under docs/
-are dotclaude's own dev tooling — they describe and check THIS repo and are
-never installed anywhere. Only CLAUDE.md, .claude/{agents,commands,skills},
-.claude/settings.json, the PR/issue templates, scripts/session_cost.py
-+ its config, and scripts/headset-connected.sh (macOS-only; used by the
-Voice section of CLAUDE.md) are part of the installed, portable config.
+Claude Code supports user scope (the default, ~/.claude) and project scope
+(a project's own .claude directory). Antigravity installs the repository-owned
+plugin files into ~/.gemini/config/plugins/migrated-settings. The Antigravity
+mode never manages local MCP config, account state, or personal memory; extra
+files already in that plugin directory are preserved.
 
-settings.json is special: every other file is symlinked (or copied) whole,
-but settings.json is MERGED — permissions/statusLine/model are added
-in without ever touching keys this config doesn't own (hooks, theme,
-mcpServers, ...), on every run, every time. See merge_settings_json() and
-docs/decisions/0003-shipped-config-is-portable.md.
+This script, scripts/validate_repo.py, tests/, docs/, and the Antigravity source
+are repository tooling/config respectively. Only the Claude and Antigravity
+plugin source trees, templates, and explicitly listed support scripts are
+installed. settings.json remains special: it is merged, never replaced.
 
 Usage:
-    python3 scripts/install.py                       # user scope -> ~/.claude
-    python3 scripts/install.py --mode project --target ~/some/other/repo
-    python3 scripts/install.py --copy                # copy instead of symlink
-    python3 scripts/install.py --dry-run
-    python3 scripts/install.py --force                # overwrite conflicts
-    python3 scripts/install.py --uninstall            # remove what this installer created
+    python3 scripts/install.py                                  # Claude user scope
+    python3 scripts/install.py --mode project --target ~/repo
+    python3 scripts/install.py --mode antigravity [--dry-run]
+    python3 scripts/install.py --mode antigravity --copy
+    python3 scripts/install.py --mode antigravity --uninstall
+    python3 scripts/install.py --force                          # overwrite managed conflicts
+
+Antigravity files are installed individually. --uninstall removes only
+unchanged files from this repository and leaves local plugin extras in place.
 """
 from __future__ import annotations
 
@@ -63,6 +63,19 @@ PROJECT_SCOPE_ENTRIES = [
     ("CLAUDE.md", "CLAUDE.md"),
 ]
 
+# Antigravity is installed as a global plugin. Keep MCP configuration out of
+# this list because server commands and credentials are machine-local; the
+# installer merges only repo-owned plugin files and preserves local extras.
+ANTIGRAVITY_FILE_ENTRIES = [
+    ("antigravity/plugin.json", "plugin.json"),
+]
+
+ANTIGRAVITY_DIR_ENTRIES = [
+    ("antigravity/agents", "agents"),
+    ("antigravity/rules", "rules"),
+    ("antigravity/skills", "skills"),
+]
+
 DIR_ENTRIES = [
     # (source dir relative to REPO_ROOT, dest dir relative to target, scopes)
     (".claude/agents", "agents", ("user", "project")),
@@ -95,12 +108,51 @@ def _same_content(src: Path, dst: Path) -> bool:
     return filecmp.cmp(src, dst, shallow=False)
 
 
+def _is_installed_as(src: Path, dst: Path, *, use_copy: bool) -> bool:
+    if use_copy:
+        if dst.is_symlink() or src.is_dir() or dst.is_dir():
+            return False
+        return filecmp.cmp(src, dst, shallow=False)
+    if not dst.is_symlink():
+        return False
+    try:
+        return dst.resolve() == src.resolve()
+    except OSError:
+        return False
+
+
+def _targets_source_entry(src: Path, dst: Path) -> bool:
+    """True when modifying or removing dst would touch src itself (e.g. --target
+    points at the source tree or an ancestor directory of dst symlinks into it)."""
+    try:
+        src_real = src.resolve()
+        src_entry = src.parent.resolve() / src.name
+        dst_entry = dst.parent.resolve() / dst.name
+    except OSError:
+        return False
+    if dst_entry in (src_real, src_entry):
+        return True
+    if not dst.is_symlink() and dst.exists():
+        try:
+            return os.path.samefile(src, dst)
+        except OSError:
+            return False
+    return False
+
+
 def install_one(src: Path, dst: Path, *, use_copy: bool, force: bool, dry_run: bool) -> Action:
     verb = "copied" if use_copy else "linked"
+    if _targets_source_entry(src, dst):
+        return Action(
+            src,
+            dst,
+            "skipped-exists",
+            notes=["destination resolves to the repository source; left untouched"],
+        )
     if dst.exists() or dst.is_symlink():
-        if _same_content(src, dst):
+        if _is_installed_as(src, dst, use_copy=use_copy):
             return Action(src, dst, "already-installed")
-        if not force:
+        if not force and not _same_content(src, dst):
             return Action(src, dst, "skipped-exists")
         if not dry_run:
             if dst.is_dir() and not dst.is_symlink():
@@ -244,7 +296,38 @@ def install_settings_json(target: Path, mode: str, *, dry_run: bool) -> list[Act
     return [merge_settings_json(src, target / "settings.json", dry_run=dry_run)]
 
 
+def _iter_antigravity_files(src_dir: Path):
+    """Yield repo-managed files under an Antigravity directory, skipping Python bytecode caches."""
+    for path in sorted(src_dir.rglob("*")):
+        if not path.is_file():
+            continue
+        if "__pycache__" in path.parts or path.suffix in {".pyc", ".pyo"}:
+            continue
+        yield path
+
+
+def install_antigravity_tree_entries(
+    target: Path, *, use_copy: bool, force: bool, dry_run: bool
+) -> list[Action]:
+    """Install repo-managed plugin files individually, preserving local extras."""
+    actions = []
+    for src_rel, dst_rel in ANTIGRAVITY_DIR_ENTRIES:
+        src_dir = REPO_ROOT / src_rel
+        if not src_dir.is_dir():
+            continue
+        for src in _iter_antigravity_files(src_dir):
+            relative = src.relative_to(src_dir)
+            actions.append(
+                install_one(src, target / dst_rel / relative, use_copy=use_copy, force=force, dry_run=dry_run)
+            )
+    return actions
+
+
 def install_dir_entries(target: Path, mode: str, *, use_copy: bool, force: bool, dry_run: bool) -> list[Action]:
+    if mode == "antigravity":
+        return install_antigravity_tree_entries(
+            target, use_copy=use_copy, force=force, dry_run=dry_run
+        )
     actions = []
     for src_rel, dst_rel, scopes in DIR_ENTRIES:
         if mode not in scopes:
@@ -261,7 +344,10 @@ def install_dir_entries(target: Path, mode: str, *, use_copy: bool, force: bool,
 
 
 def install_file_entries(target: Path, mode: str, *, use_copy: bool, force: bool, dry_run: bool) -> list[Action]:
-    entries = USER_SCOPE_ENTRIES if mode == "user" else PROJECT_SCOPE_ENTRIES
+    if mode == "antigravity":
+        entries = ANTIGRAVITY_FILE_ENTRIES
+    else:
+        entries = USER_SCOPE_ENTRIES if mode == "user" else PROJECT_SCOPE_ENTRIES
     actions = []
     for src_rel, dst_rel in entries:
         src = REPO_ROOT / src_rel
@@ -272,7 +358,51 @@ def install_file_entries(target: Path, mode: str, *, use_copy: bool, force: bool
     return actions
 
 
+def uninstall_antigravity(target: Path) -> list[Action]:
+    """Remove only unchanged repo-owned plugin files; preserve local extras."""
+    actions = []
+    sources: list[tuple[Path, Path]] = []
+    for src_rel, dst_rel in ANTIGRAVITY_FILE_ENTRIES:
+        src = REPO_ROOT / src_rel
+        if src.is_file():
+            sources.append((src, target / dst_rel))
+    for src_rel, dst_rel in ANTIGRAVITY_DIR_ENTRIES:
+        src_dir = REPO_ROOT / src_rel
+        if not src_dir.is_dir():
+            continue
+        for src in _iter_antigravity_files(src_dir):
+            sources.append((src, target / dst_rel / src.relative_to(src_dir)))
+
+    cleanup_dirs = set()
+    for src, dst in sources:
+        if not (dst.exists() or dst.is_symlink()):
+            continue
+        if _targets_source_entry(src, dst) or not _same_content(src, dst):
+            actions.append(Action(src, dst, "skipped-not-ours"))
+            continue
+        dst.unlink()
+        actions.append(Action(src, dst, "removed"))
+        for parent in dst.parents:
+            if parent == target:
+                break
+            if target in parent.parents:
+                cleanup_dirs.add(parent)
+
+    # Remove only empty managed directories. Never remove the plugin root, which
+    # can contain user-owned memory, MCP config, or third-party skills.
+    for directory in sorted(cleanup_dirs, key=lambda p: len(p.parts), reverse=True):
+        if directory == target or not directory.is_dir() or directory.is_symlink():
+            continue
+        try:
+            directory.rmdir()
+        except OSError:
+            pass
+    return actions
+
+
 def uninstall(target: Path, mode: str) -> list[Action]:
+    if mode == "antigravity":
+        return uninstall_antigravity(target)
     actions = []
     entries = USER_SCOPE_ENTRIES if mode == "user" else PROJECT_SCOPE_ENTRIES
     paths = [target / dst_rel for _, dst_rel in entries]
@@ -287,7 +417,7 @@ def uninstall(target: Path, mode: str) -> list[Action]:
         if not (path.exists() or path.is_symlink()):
             continue
         src_rel = _source_for(path, target, mode)
-        if src_rel is None or not _same_content(REPO_ROOT / src_rel, path):
+        if src_rel is None or _targets_source_entry(REPO_ROOT / src_rel, path) or not _same_content(REPO_ROOT / src_rel, path):
             # Don't remove something this installer didn't create / that was modified.
             actions.append(Action(REPO_ROOT, path, "skipped-not-ours"))
             continue
@@ -333,12 +463,14 @@ def _source_for(path: Path, target: Path, mode: str) -> str | None:
 def default_target(mode: str) -> Path:
     if mode == "user":
         return Path.home() / ".claude"
+    if mode == "antigravity":
+        return Path.home() / ".gemini" / "config" / "plugins" / "migrated-settings"
     return Path.cwd() / ".claude"
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=["user", "project"], default="user")
+    parser.add_argument("--mode", choices=["user", "project", "antigravity"], default="user")
     parser.add_argument("--target", type=Path, default=None, help="Override the install target directory")
     parser.add_argument("--copy", action="store_true", help="Copy files instead of symlinking (default: symlink)")
     parser.add_argument("--force", action="store_true", help="Overwrite files that differ from this repo's version")
