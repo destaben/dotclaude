@@ -121,8 +121,34 @@ def _is_installed_as(src: Path, dst: Path, *, use_copy: bool) -> bool:
         return False
 
 
+def _targets_source_entry(src: Path, dst: Path) -> bool:
+    """True when modifying or removing dst would touch src itself (e.g. --target
+    points at the source tree or an ancestor directory of dst symlinks into it)."""
+    try:
+        src_real = src.resolve()
+        src_entry = src.parent.resolve() / src.name
+        dst_entry = dst.parent.resolve() / dst.name
+    except OSError:
+        return False
+    if dst_entry in (src_real, src_entry):
+        return True
+    if not dst.is_symlink() and dst.exists():
+        try:
+            return os.path.samefile(src, dst)
+        except OSError:
+            return False
+    return False
+
+
 def install_one(src: Path, dst: Path, *, use_copy: bool, force: bool, dry_run: bool) -> Action:
     verb = "copied" if use_copy else "linked"
+    if _targets_source_entry(src, dst):
+        return Action(
+            src,
+            dst,
+            "skipped-exists",
+            notes=["destination resolves to the repository source; left untouched"],
+        )
     if dst.exists() or dst.is_symlink():
         if _is_installed_as(src, dst, use_copy=use_copy):
             return Action(src, dst, "already-installed")
@@ -270,6 +296,16 @@ def install_settings_json(target: Path, mode: str, *, dry_run: bool) -> list[Act
     return [merge_settings_json(src, target / "settings.json", dry_run=dry_run)]
 
 
+def _iter_antigravity_files(src_dir: Path):
+    """Yield repo-managed files under an Antigravity directory, skipping Python bytecode caches."""
+    for path in sorted(src_dir.rglob("*")):
+        if not path.is_file():
+            continue
+        if "__pycache__" in path.parts or path.suffix in {".pyc", ".pyo"}:
+            continue
+        yield path
+
+
 def install_antigravity_tree_entries(
     target: Path, *, use_copy: bool, force: bool, dry_run: bool
 ) -> list[Action]:
@@ -279,7 +315,7 @@ def install_antigravity_tree_entries(
         src_dir = REPO_ROOT / src_rel
         if not src_dir.is_dir():
             continue
-        for src in sorted(path for path in src_dir.rglob("*") if path.is_file()):
+        for src in _iter_antigravity_files(src_dir):
             relative = src.relative_to(src_dir)
             actions.append(
                 install_one(src, target / dst_rel / relative, use_copy=use_copy, force=force, dry_run=dry_run)
@@ -334,14 +370,14 @@ def uninstall_antigravity(target: Path) -> list[Action]:
         src_dir = REPO_ROOT / src_rel
         if not src_dir.is_dir():
             continue
-        for src in sorted(path for path in src_dir.rglob("*") if path.is_file()):
+        for src in _iter_antigravity_files(src_dir):
             sources.append((src, target / dst_rel / src.relative_to(src_dir)))
 
     cleanup_dirs = set()
     for src, dst in sources:
         if not (dst.exists() or dst.is_symlink()):
             continue
-        if not _same_content(src, dst):
+        if _targets_source_entry(src, dst) or not _same_content(src, dst):
             actions.append(Action(src, dst, "skipped-not-ours"))
             continue
         dst.unlink()
@@ -381,7 +417,7 @@ def uninstall(target: Path, mode: str) -> list[Action]:
         if not (path.exists() or path.is_symlink()):
             continue
         src_rel = _source_for(path, target, mode)
-        if src_rel is None or not _same_content(REPO_ROOT / src_rel, path):
+        if src_rel is None or _targets_source_entry(REPO_ROOT / src_rel, path) or not _same_content(REPO_ROOT / src_rel, path):
             # Don't remove something this installer didn't create / that was modified.
             actions.append(Action(REPO_ROOT, path, "skipped-not-ours"))
             continue

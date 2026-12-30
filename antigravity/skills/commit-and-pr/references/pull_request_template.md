@@ -32,6 +32,3 @@ automation can use the same shape.
 
 - Severe findings: none / list + how fixed
 - Non-severe findings: none / list + your decision
-
-<!-- session-cost:start -->
-<!-- session-cost:end -->

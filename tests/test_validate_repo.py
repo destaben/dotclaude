@@ -429,6 +429,28 @@ class ValidateAntigravityPluginTest(unittest.TestCase):
         errors = validate_repo.run_all_checks(root)
         self.assertTrue(any("must not invoke the Claude CLI" in e for e in errors), errors)
 
+    def test_non_object_plugin_manifest_fails_without_crashing(self):
+        for raw in ("[]", "null", '"string"'):
+            root = self._repo()
+            (root / "antigravity" / "plugin.json").write_text(raw)
+            errors = validate_repo.run_all_checks(root)
+            self.assertTrue(any("JSON object" in e for e in errors), (raw, errors))
+
+    def test_antigravity_skill_directory_missing_skill_md_fails(self):
+        root = self._repo()
+        broken = root / "antigravity" / "skills" / "broken-skill"
+        broken.mkdir(parents=True)
+        (broken / "notes.md").write_text("no SKILL.md here\n")
+        errors = validate_repo.run_all_checks(root)
+        self.assertTrue(any("broken-skill: missing SKILL.md" in e for e in errors), errors)
+
+    def test_shell_scripts_and_templates_are_scanned_for_secrets_and_paths(self):
+        root = self._repo()
+        script = root / "antigravity" / "skills" / "demo-skill" / "helper.sh"
+        script.write_text("#!/bin/sh\necho /home/alice/secret\n")
+        errors = validate_repo.run_all_checks(root)
+        self.assertTrue(any("helper.sh" in e and "absolute home path" in e for e in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()

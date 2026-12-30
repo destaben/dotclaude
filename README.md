@@ -43,19 +43,20 @@ python3 scripts/install.py --uninstall                      # Claude Code: unins
   project, not your `~/.claude/`; workflow files and their helper scripts are
   copied by hand, not by `install.py`.
 - **Antigravity scope**: installs files from `antigravity/` into
-  `~/.gemini/config/plugins/migrated-settings/`. It installs only repo-owned
-  files; local `mcp_config.json`, Google sign-in, permissions, memory, imported
+  `~/.gemini/config/plugins/migrated-settings/`, one repo-owned file at a time;
+  local `mcp_config.json`, Google sign-in, permissions, memory, imported
   third-party skills, and archived legacy skills are left untouched. Plugin
   files are symlinked by default; use `--copy` if Antigravity doesn't follow
-  symlinks. `--force` replaces only conflicting repo-owned files. Uninstall
-  removes only unchanged repo-owned files and leaves local extras in place.
+  symlinks. `--force` replaces only conflicting repo-owned files, and
+  `--uninstall` removes only unchanged repo-owned files, leaving local extras in
+  place. See `docs/decisions/0007-antigravity-plugin.md`.
 - Claude Code files are symlinked or copied whole, except `settings.json`,
   which is merged without touching unrelated keys. See
   `docs/decisions/0003-shipped-config-is-portable.md`.
-- Existing conflicts are skipped unless `--force` is passed. Antigravity
-  installs each repo-managed file separately, so local-only files and extra
-  plugin components survive both updates and uninstall. `--uninstall` leaves
-  Claude Code `settings.json` alone because it is merged, not owned.
+- Existing conflicts are skipped unless `--force` is passed (switching between
+  symlinks and `--copy` on unchanged files succeeds without `--force`).
+  `--uninstall` leaves Claude Code `settings.json` alone because it is merged,
+  not owned.
 
 Personal Claude Code overrides (API keys, local-only permissions) go in that
 project's `.claude/settings.local.json`, which is gitignored — never in
@@ -97,10 +98,12 @@ repo must make no Claude calls.
 ### Google Antigravity profile
 
 `antigravity/` is the repository-owned Antigravity plugin. It uses Gemini only,
-keeps the existing approval/test/release rules, and adapts `/auto` to bounded
-Antigravity `/goal` work. The old resumable Claude `auto` supervisor and remote
-Claude `worker` are not run from this profile; a Google-native resumable worker
-is not provided. Claude-only widget and browser-control skills are not bundled.
+keeps the existing approval/test/release rules, omits `session-cost-report` and
+per-session cost footers (only optional token counts when directly visible), and
+adapts `/auto` to bounded Antigravity `/goal` work. The old resumable Claude
+`auto` supervisor and remote Claude `worker` are not run from this profile; a
+Google-native resumable worker is not provided. Claude-only widget and
+browser-control skills are not bundled.
 
 See `docs/pipeline.md` for the prose walkthrough and `docs/references.md` for
 what was adapted from [awesome-copilot](https://github.com/github/awesome-copilot).
@@ -111,8 +114,8 @@ what was adapted from [awesome-copilot](https://github.com/github/awesome-copilo
 not Claude Code agents or slash commands. Rather than keep a second copy of them,
 `opencode/claude-compat.md` is one short instruction file that tells OpenCode to read
 `~/.claude/commands/<name>.md` and `~/.claude/agents/<name>.md` directly and to ignore the
-Claude-only frontmatter (`model`, `effort`). It is not installed by `install.py`, which only
-manages `~/.claude`. Link it and list it under `instructions` in `~/.config/opencode/opencode.jsonc`:
+Claude-only frontmatter (`model`, `effort`). It is not installed by `install.py`, which manages
+Claude Code and Antigravity, not OpenCode. Link it and list it under `instructions` in `~/.config/opencode/opencode.jsonc`:
 
 ```
 ln -s "$PWD/opencode/claude-compat.md" ~/.config/opencode/claude-compat.md
@@ -235,7 +238,8 @@ inside `/release` itself.
 
 ## Cost reporting
 
-`scripts/session_cost.py` is installed to `~/.claude/dotclaude-scripts/` (see
+For Claude Code only (`antigravity/` omits `session-cost-report` and PR cost
+footers): `scripts/session_cost.py` is installed to `~/.claude/dotclaude-scripts/` (see
 Install) and reads the current session's transcript from wherever you're
 working, printing a Markdown table of estimated USD cost per model from its
 pricing config. Pricing is a dated cache, not a hardcoded constant — it

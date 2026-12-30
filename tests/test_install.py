@@ -430,6 +430,90 @@ class AntigravityInstallTest(unittest.TestCase):
             Path.home() / ".gemini" / "config" / "plugins" / "migrated-settings",
         )
 
+    def test_install_never_destroys_source_through_symlinked_ancestor_or_self_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src_dir = root / "repo" / "antigravity" / "skills" / "auto"
+            src_dir.mkdir(parents=True)
+            src = src_dir / "SKILL.md"
+            src.write_text("source content\n")
+
+            # Ancestor directory is a symlink pointing to the repo's own skill dir.
+            target_parent = root / "plugin" / "skills"
+            target_parent.mkdir(parents=True)
+            (target_parent / "auto").symlink_to(src_dir)
+            dst_via_ancestor = target_parent / "auto" / "SKILL.md"
+
+            for use_copy in (False, True):
+                for force in (False, True):
+                    action = install.install_one(
+                        src, dst_via_ancestor, use_copy=use_copy, force=force, dry_run=False
+                    )
+                    self.assertEqual(action.kind, "skipped-exists")
+                    self.assertTrue(src.exists())
+                    self.assertFalse(src.is_symlink())
+                    self.assertEqual(src.read_text(), "source content\n")
+
+            # Self-target: dst is literally src itself.
+            action = install.install_one(src, src, use_copy=False, force=True, dry_run=False)
+            self.assertEqual(action.kind, "skipped-exists")
+            self.assertTrue(src.exists())
+            self.assertFalse(src.is_symlink())
+            self.assertEqual(src.read_text(), "source content\n")
+
+    def test_uninstall_antigravity_never_deletes_source_through_symlinked_ancestor_or_self_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_repo = root / "repo"
+            src_manifest = fake_repo / "antigravity" / "plugin.json"
+            src_skill = fake_repo / "antigravity" / "skills" / "auto" / "SKILL.md"
+            src_skill.parent.mkdir(parents=True)
+            src_manifest.write_text('{"name":"demo"}\n')
+            src_skill.write_text("source skill\n")
+
+            # Case 1: --target points directly at fake_repo/antigravity
+            original_root = install.REPO_ROOT
+            install.REPO_ROOT = fake_repo
+            try:
+                actions = install.uninstall_antigravity(fake_repo / "antigravity")
+                self.assertTrue(all(a.kind == "skipped-not-ours" for a in actions))
+                self.assertTrue(src_manifest.exists())
+                self.assertTrue(src_skill.exists())
+
+                # Case 2: ancestor directory target/skills/auto is a symlink to fake_repo/antigravity/skills/auto
+                plugin = root / "plugin"
+                (plugin / "skills").mkdir(parents=True)
+                (plugin / "skills" / "auto").symlink_to(src_skill.parent)
+                actions = install.uninstall_antigravity(plugin)
+                self.assertEqual([a.kind for a in actions], ["skipped-not-ours"])
+                self.assertTrue(src_skill.exists())
+                self.assertEqual(src_skill.read_text(), "source skill\n")
+            finally:
+                install.REPO_ROOT = original_root
+
+    def test_antigravity_install_skips_pycache_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_repo = root / "repo"
+            skill_dir = fake_repo / "antigravity" / "skills" / "demo"
+            (skill_dir / "scripts" / "__pycache__").mkdir(parents=True)
+            (fake_repo / "antigravity" / "plugin.json").write_text('{"name":"demo"}\n')
+            (skill_dir / "SKILL.md").write_text("---\nname: demo\ndescription: d\n---\n")
+            (skill_dir / "scripts" / "tool.py").write_text("print('ok')\n")
+            (skill_dir / "scripts" / "__pycache__" / "tool.cpython-314.pyc").write_bytes(b"pyc")
+            target = root / "plugin"
+
+            original_root = install.REPO_ROOT
+            install.REPO_ROOT = fake_repo
+            try:
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    code = install.main(["--mode", "antigravity", "--target", str(target), "--copy"])
+                self.assertEqual(code, 0)
+                self.assertTrue((target / "skills" / "demo" / "scripts" / "tool.py").is_file())
+                self.assertFalse((target / "skills" / "demo" / "scripts" / "__pycache__").exists())
+            finally:
+                install.REPO_ROOT = original_root
+
 
 class UninstallTest(unittest.TestCase):
     def test_removes_unmodified_installed_files_but_not_edited_ones(self):

@@ -25,12 +25,9 @@ Every change goes through: `/plan` (planner, read-only) → you approve →
 implementer makes the change → scoped tests → `/release` (full suite,
 bug-hunter, documenter, commit-and-pr). No hooks are used for this: the
 pipeline is a sequence of steps inside the commands and skills themselves, not
-something attached to the tool-call event system. `/auto` runs the same steps
-unattended after one plan approval (see the `auto` skill).
-
-Changes made by the `worker` skill are outside this pipeline: the owner reviews each
-draft pull request it opens. Work the owner then continues in their own session on such a
-branch goes through the pipeline as usual.
+something attached to the tool-call event system. `/auto` runs only bounded
+execution after plan approval (see the `auto` skill); the legacy remote `worker`
+skill is disabled in this Google-only profile.
 
 ## Decisions
 Put real design choices to the council via `/council`; follow the
@@ -49,8 +46,7 @@ bug.
 - Never force-push.
 - Never stage a file that looks like it holds secrets or credentials — check
   contents, not just the filename, before a broad `git add`.
-- Open PRs only through the `commit-and-pr` skill. The one other path is the owner-side
-  publish step of the `worker` skill, for `worker/` branches only.
+- Open PRs only through the `commit-and-pr` skill.
 - Use conventional commit messages.
 
 ## Token rules
@@ -64,7 +60,7 @@ bug.
   the skill that owns it says so.
 
 ## Google plan usage
-Use Antigravity's `/usage` command or **Settings → Usage** to check Google AI plan quota and reset information. A Google AI Pro subscription is not billed per token, so do not report an estimated API cost for plan usage. Use API cost estimates only when the owner explicitly connects a separately billed Gemini API key.
+Do not track or report session cost. Use Antigravity's `/usage` command or **Settings → Usage** to check Google AI plan quota and reset information. If actual token usage is directly visible and helpful, you may mention the number of tokens used without estimating money.
 
 ## Public or shared projects
 Before writing to a project you know is public, or a shared one, or when
@@ -72,10 +68,12 @@ unsure — never write personal data (names, emails, usernames, absolute home
 paths), tokens, or keys into a tracked file.
 
 ## Voice
-Use voice only when the owner's headset is connected. Before using the `voicemode`
-tools, run `~/.claude/scripts/headset-connected.sh` (exit 0 = headset is the default
-audio output). If it exits non-zero, do not use voice at all: write as usual, and
-re-check before each new spoken exchange, since the headset can connect or drop mid-session.
+Use voice only when `voicemode` MCP tools are available and the owner's headset is
+connected. If `~/.claude/scripts/headset-connected.sh` exists (optional local helper,
+not installed by Antigravity mode), run it first (exit 0 = headset is the default
+audio output). If the script is missing or exits non-zero, do not use voice at all:
+write as usual, and re-check before each new spoken exchange, since the headset can
+connect or drop mid-session.
 
 When connected and the `voicemode` MCP tools are available, talk to the owner via the
 `converse` tool: ask every question that needs an answer by voice and wait for the

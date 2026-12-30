@@ -1,6 +1,6 @@
 ---
 name: commit-and-pr
-description: Stage, commit, push a branch, and open a PR using the configured GitHub integration; use Google plan usage rather than a per-session cost footer.
+description: Stage, commit, push a branch, and open a PR using the configured GitHub integration; do not report session cost.
 ---
 
 ## When the tree is dirty
@@ -12,11 +12,11 @@ description: Stage, commit, push a branch, and open a PR using the configured Gi
    1. The *current project's own* `.github/pull_request_template.md`, if it has one — a project's own convention always wins.
    2. Otherwise, use the personal default at `references/pull_request_template.md` beside this skill. Use it as-is in any project that has no template of its own.
    3. Otherwise, use a minimal inline shape: `Summary`, `Why`, `Test plan` (tested / not tested, per `testing-mindset`), and say in the PR that no template was found.
-   Fill in every section and drop a "Severity findings" section entirely if this PR skipped `/release` (e.g. via `/pr`). Leave any legacy `<!-- session-cost:start -->` / `<!-- session-cost:end -->` markers empty for Google AI Pro plan usage; do not invent a dollar cost.
-6. Do not add a per-session cost footer for Google AI Pro. If the owner explicitly used a separately billed Gemini API key and asks for a cost report, use only verified billing data or label an estimate clearly. Keep project-mandated legacy footer markers empty otherwise.
+   Fill in every section and drop a "Severity findings" section entirely if this PR skipped `/release` (e.g. via `/pr`). Do not add a session-cost footer; if a project's own template still contains legacy `<!-- session-cost:start -->` / `<!-- session-cost:end -->` markers, leave them empty.
+6. Do not track or report session cost. If actual token usage is directly available and useful, you may note the token count briefly, without converting it to money or inventing numbers.
 
 ## If the tree is clean
 Say so and stop. There is nothing to commit.
 
 ## Branch naming
-Prefer a Conventional-Branch-style name: `<type>/<short-slug>`, matching the commit type (e.g. `fix/session-cost-dedup`).
+Prefer a Conventional-Branch-style name: `<type>/<short-slug>`, matching the commit type (e.g. `fix/install-symlink-switch`).

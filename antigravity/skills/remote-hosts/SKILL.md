@@ -40,7 +40,7 @@ If the vault is missing, say so and offer to rebuild it with `inventory.sh`.
   later steps depend on earlier ones.
 
 ## One-time setup per device (user runs it)
-The Antigravity agent cannot answer a password prompt, so the user runs, once per alias, **in their own terminal** (not with `!` inside Claude Code;
+The Antigravity agent cannot answer a password prompt, so the user runs, once per alias, **in their own terminal** (not through an agent shell;
 "Diagnosing a connection" says why):
 
     ssh-copy-id -i ~/.ssh/id_ed25519.pub <alias>
@@ -105,13 +105,13 @@ printer guard `printer_power_entity <entity_id>` plus `printer_moonraker <host[:
 
 ### Home Assistant MCP server (official)
 When the session has Home Assistant MCP tools (its built-in `mcp_server` integration registered as a
-remote server, decision 0006), prefer them over the REST scripts for reads that the scripts cannot do:
+remote server), prefer them over the REST scripts for reads that the scripts cannot do:
 automation and script configs and traces, entity, device and area settings, repairs, history and
 statistics, the system log and system health.
 - Setup (owner, once per machine): add the **Model Context Protocol** integration in HA; create a
   dedicated long-lived token and store it in a `0600` file outside every repo (for example
-  `~/.config/ha-mcp/token`); register `<ha-url>/api/mcp` with `oauth: false` and the header
-  an `Authorization: Bearer` header using an Antigravity-supported secret reference. Do not assume OpenCode's `{file:...}` syntax works here. Never print the token or put it in a tracked file.
+  `~/.config/ha-mcp/token`); register `<ha-url>/api/mcp` with `oauth: false` and an
+  `Authorization: Bearer` header using an Antigravity-supported secret reference. Do not assume OpenCode's `{file:...}` syntax works here. Never print the token or put it in a tracked file.
 - Tools that change state (`homeassistant__call_action`, `config__update_*`, `config__remove_*`,
   `config__reload_config_entry`, repair fix flows, Device control intents) follow the Safety rules
   below: say what will change and get the owner's go-ahead first. The printer guard is only in
@@ -173,7 +173,7 @@ OctoPrint, vendor firmware) with `ls /home` and `systemctl list-units --type=ser
 `scripts/probe.sh <alias> [alias...]` is a read-only, non-interactive check
 (config, port, banner, offered keys, key-auth result). Expect
 `RESULT: key auth OK`. If it says FAILED, the key is not installed: the user
-runs `ssh-copy-id` **in a real terminal**, because shell escapes are not available in Antigravity
+runs `ssh-copy-id` **in a real terminal**, because agent shell commands have
 no TTY and the password prompt receives empty input, producing an instant
 "Permission denied, please try again" twice.
 

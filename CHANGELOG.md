@@ -3,6 +3,30 @@
 All notable changes to this repo are recorded here. Entries explain why a
 change was made, not just what changed — the diff already shows what.
 
+## 2026-12-30 — `antigravity/`: repository-owned Google Antigravity plugin source
+
+The owner's Google-only Antigravity profile lived only in the local
+`~/.gemini/config/plugins/migrated-settings/` directory, so edits to rules, agents, and skills
+were neither version-controlled nor repeatable across machines, while copying that whole folder
+into Git would have leaked personal memory, machine-specific MCP paths, and third-party skills.
+`antigravity/` now holds the portable, dotclaude-owned plugin source (`plugin.json`, Google-only
+rules, converted agents, and adapted skills), leaving local memory, `mcp_config.json`, account
+sign-in, Google Workspace OAuth, UI permissions, imported third-party skills, and archived legacy
+skills out of the repo. Per owner preference on a flat Google AI subscription, the Antigravity
+profile omits `session-cost-report` and PR cost footers (allowing only brief token counts when
+directly visible), keeps `/auto` bounded to post-approval Antigravity `/goal` work, and disables
+the legacy remote Claude `worker`.
+
+`scripts/install.py --mode antigravity` installs repo-owned files individually (symlinked by
+default, with `--copy` as a fallback if Antigravity does not follow linked files) so local extras
+survive install, `--force`, and `--uninstall`. It also skips Python bytecode caches, switches
+cleanly between copies and symlinks when content is unchanged, and refuses to modify or unlink
+repository source files when `--target` or an ancestor symlink resolves back into the source
+tree. `scripts/validate_repo.py` now validates the Antigravity manifest, frontmatter, and
+active-skill constraints (no `claude -p`), includes `antigravity/` in the repo-agnostic checks,
+and scans `.sh` and `.template` files for leaked emails or home paths. The boundary and
+trade-offs are recorded in `docs/decisions/0007-antigravity-plugin.md`.
+
 ## 2026-12-07 — `agent-desktop-ops`: native apps from the shell when computer use is missing
 
 Asked to check a Telegram report from OpenCode, the session found no `mcp__computer-use__*` tools,

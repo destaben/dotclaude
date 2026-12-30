@@ -12,6 +12,6 @@ Run this sequence in order. Each step must complete before the next starts; this
    - Non-severe: list the findings and ask the user before changing anything, unless the owner delegated the PR (see "Delegated exception" in `release-policy`).
    - None: continue.
 4. **Documenter.** Invoke the `documenter` agent. It must complete — and any structural checks the current project has of its own must still pass — before step 5 starts.
-5. **Commit and PR.** Run the `commit-and-pr` skill. Open or push externally only when the owner asked for that action and a configured GitHub integration or authenticated `gh` CLI is available. For Google AI Pro, do not add a per-session dollar-cost footer.
+5. **Commit and PR.** Run the `commit-and-pr` skill. Open or push externally only when the owner asked for that action and a configured GitHub integration or authenticated `gh` CLI is available. Do not add a session-cost footer.
 
 Report what happened at each step, not just the final state — if a step was skipped, say so rather than staying silent.

@@ -10,11 +10,8 @@ This skill is public: it holds no addresses, MACs, account IDs, PINs or console 
 user's private vault and in chiaki-ng's own local config. Read them from there; ask if the vault is unknown.
 
 ## Tool choice
-**On Linux (GNOME/Wayland) there is no computer-use tool: go to "Linux (GNOME on Wayland)" and "Settings map" below.**
-A PS4 has no shell or API on the LAN; the path is chiaki-ng's stream plus computer use
-(`mcp__computer-use__*`). Follow the `computer-use` skill's access flow: load the tools in one ToolSearch
-call (`query: "computer-use"`, `max_results: 30`), then `request_access` for `chiaki-ng` with a
-one-sentence reason. Prefer the background `app_*` tools; the stream is the exception (see "View and drive").
+**On Linux (GNOME/Wayland): go directly to "Linux (GNOME on Wayland)" and "Settings map" below.**
+In Google-only Antigravity mode, Claude's `mcp__computer-use__*` and `ToolSearch` tools are unavailable — never call or assume them. On Linux, drive chiaki-ng through the bundled host scripts below. On macOS, check whether a supported local GUI automation tool is installed; if not, report that native computer-use tools are unavailable in Antigravity instead of attempting Claude-only tools.
 
 ## Linux (GNOME on Wayland): the same job without computer use
 Verified 2026-12-06 on Fedora 44, GNOME on Wayland, chiaki-ng 1.10.1 (Flatpak), PS4 firmware 13.02. If the
