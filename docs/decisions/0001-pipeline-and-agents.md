@@ -1,7 +1,7 @@
 # 0001 — Pipeline, agents, and the decision council
 
-- Date: 2026-10-25 (consolidates the former 0001, 0002, and 0005, and records the council)
-- Status: accepted
+- Date: 2026-10-25 (consolidates the former 0001, 0002, and 0005, and records the council); amended 2026-12-30 (CI PR review removed; `bug-hunter` runs locally via `/release` only)
+- Status: accepted (item 3 amended 2026-12-30)
 
 ## Decisions
 1. **Per-agent model and effort.** Every agent sets `model` and `effort`
@@ -14,9 +14,9 @@
    agent follows; the harness does not enforce it, but the validator checks
    that `release.md` numbers these steps in this order. If stronger enforcement is
    ever needed, add a hook deliberately and revisit this. The real backstops are the
-   validator, the CI PR review, and your own review of the PR. `/pr` skips the
+   validator, local `/release` review, and your own review of the PR. `/pr` skips the
    gate on purpose, for changes you have already verified.
-3. **One `bug-hunter` for local and CI review.** `claude-code-action` looks
+3. **One `bug-hunter` for local and CI review *(amended 2026-12-30: CI PR review removed; `bug-hunter` now runs locally during `/release` only)*.** `claude-code-action` looks
    for no particular agent name (it is all explicit in the workflow's YAML),
    and the fully automatic "Code Review" product is Team/Enterprise only, so a
    custom workflow is the only route on Pro. Two agents would drift apart.

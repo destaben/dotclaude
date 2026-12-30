@@ -1,7 +1,7 @@
 # 0004 — Tooling choices
 
 - Date: 2026-10-25 (consolidates the former 0003, 0004, and 0006 "plain files over Terraform"; the number 0006 now
-  belongs to an unrelated record); items 5, 6, 7 and 9 added 2026-11-01, 2026-11-07, 2026-11-07 and 2026-11-07 respectively; item 8 added 2026-11-08, item 10 added 2026-11-09 and item 11 added 2026-11-10 and items 12 and 13 added 2026-11-10; item 14 added 2026-11-28; item 7 amended 2026-12-19 by 0006
+  belongs to an unrelated record); items 5, 6, 7 and 9 added 2026-11-01, 2026-11-07, 2026-11-07 and 2026-11-07 respectively; item 8 added 2026-11-08, item 10 added 2026-11-09 and item 11 added 2026-11-10 and items 12 and 13 added 2026-11-10; item 14 added 2026-11-28; item 7 amended 2026-12-19 by 0006; items 6, 10, and 13 amended 2026-12-30 (Claude PR review workflow and `github-ops` automated-review wait/iteration loop removed)
 - Status: accepted; the license awaits your final confirmation
 
 1. **GitHub MCP connector by default, not `gh`.** Per your instruction, as
@@ -31,7 +31,7 @@
    measured yet. A CLI also needs no connector configured. The version is
    pinned and bumped deliberately. If the measured cost is no better, switching
    back is a change confined to that skill.
-6. **`gh run watch` for waiting on a workflow run (2026-11-07).** Item 1 keeps the
+6. **`gh run watch` for waiting on a workflow run (2026-11-07; superseded 2026-12-30: automated PR-review workflow and its `github-ops` wait/iteration loop were removed; reviews run locally via `/release`).** Item 1 keeps the
    GitHub MCP connector as the default; this is a deliberate exception, not a
    change to it. The connector has no operation that waits for a run to finish,
    and the alternative was fixed sleeps or timed wake-ups that either wait too
@@ -125,7 +125,7 @@
    judgment call: a pushed branch opens the repository's `pull_request` workflows on its
    own code. Two workflows here run on `pull_request`: `docs-check` runs the branch's
    scripts and tests and declares a read-only token (`permissions: contents: read`);
-   `claude-pr-review` holds `CLAUDE_CODE_OAUTH_TOKEN` and keeps write permission on pull
+   *(historical — removed 2026-12-30)* `claude-pr-review` held `CLAUDE_CODE_OAUTH_TOKEN` and kept write permission on pull
    requests and issues (unlike `docs-check`, so draft-until-read is its only guard), skips
    drafts, and runs for a draft only on an `@claude review` comment from the owner, a
    member or a collaborator.
@@ -171,7 +171,7 @@
     touched; the rest are listed with a reason and anything needing a design choice is left to the
     owner. It is limited on purpose: severe findings and the severity definitions are unchanged,
     `/auto` still lists and applies none (nobody can be asked mid-run and its scope fence applies),
-    and the `github-ops` review loop keeps its own precondition. Interactive `/release` without a
+    and *(removed 2026-12-30)* the former `github-ops` automated-review loop is no longer present. Interactive `/release` without a
     delegation behaves as before.
 14. **`adguard-ops`: passive, read-only DNS analysis of AdGuard Home (2026-11-28).** The skill
     answers "which device queries what" and "why is DNS slow or failing" from the query log.

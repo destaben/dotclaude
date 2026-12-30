@@ -16,9 +16,9 @@ Use a GitHub integration only when its tools are visible in the current Antigrav
 - **Comments:** post only when explicitly asked. Avoid duplicate status comments; update in place when possible.
 - **Workflow runs:** only inspect or wait for a run when the owner asks or the current task requires verification. Never rerun a workflow or post a trigger comment without explicit approval.
 
-## Google-only limit
+## Local-only reviews
 
-Do not post `@claude review`, rerun `claude-pr-review`, or trigger a Claude-powered review. A repository may still have automatic Claude CI configured; tell the owner if relevant, and do not change its workflow or secrets without separate approval.
+PR reviews run locally via `/release` (`bug-hunter` + `documenter`). Do not configure, trigger, or wait on automated CI PR-review workflows.
 
 ## Never
 

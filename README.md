@@ -39,9 +39,7 @@ python3 scripts/install.py --uninstall                      # Claude Code: unins
   `~/.claude/scripts/headset-connected.sh`, the installer skips it: delete it or
   run once with `--force`.
 - **Project scope**: installs `CLAUDE.md` and `.claude/{agents,commands,skills}`
-  into one specific project. A GitHub Actions runner only checks out that
-  project, not your `~/.claude/`; workflow files and their helper scripts are
-  copied by hand, not by `install.py`.
+  into one specific project.
 - **Antigravity scope**: installs files from `antigravity/` into
   `~/.gemini/config/plugins/migrated-settings/`, one repo-owned file at a time;
   local `mcp_config.json`, Google sign-in, permissions, memory, imported
@@ -72,11 +70,6 @@ Marketplace**; skill files do not create OAuth connections. Set tool permissions
 in **Settings → Permissions** because those app-managed settings are not stored
 in this repository. Local memory, MCP command paths, and imported third-party
 skills remain untracked and are preserved by the installer.
-
-The repository's optional `claude-pr-review.yml` workflow is not part of the
-Antigravity plugin. If its `CLAUDE_CODE_OAUTH_TOKEN` secret is configured, GitHub
-may still run a Claude review; disable that workflow/secret separately if the
-repo must make no Claude calls.
 
 ## Components
 
@@ -149,29 +142,15 @@ A machine opts out of a rung by deleting that symlink; the ladder uses whichever
 agents exist. `install.py` is unchanged, so nothing here is installed automatically. See
 `docs/decisions/0005-opencode-delegation-ladder.md` for the benchmark behind the order.
 
-## GitHub PR review and templates
+## GitHub templates
 
-`.github/workflows/claude-pr-review.yml` (this repo's own CI — project
-scope, see the Install section to use it in another repo) runs `bug-hunter`
-and `documenter` against a pull request — same agents and severity policy
-as `/release`, no duplicate agent (see
-`docs/decisions/0001-pipeline-and-agents.md`). It's inactive
-until you add a `CLAUDE_CODE_OAUTH_TOKEN` secret.
-It runs automatically on every non-draft, same-repo PR (`opened`/`synchronize`/`reopened`/
-`ready_for_review`; a newer push cancels the run in progress), using
-`claude-haiku-5-5` at low effort to keep the per-run cost down, plus the
-`@claude review` comment and manual dispatch as a fallback — see
-`docs/decisions/0002-cost-and-quota.md` for why. Waiting on that review from a session
-is described in `docs/pipeline.md`. The workflow posts only a finished review (it
-validates the agent's message with `.github/scripts/check_review.py`, retries
-once, then posts a "not reviewed" notice and stays green; a setup error still fails the run). Reviews carry a ledger of findings between pushes (see
-`docs/pipeline.md`). `install.py` does not copy the scripts: put `check_review.py` and
-`review_context.py` in the project together with the workflow file.
+PR reviews run locally via `/release` (`bug-hunter` + `documenter`); this
+repository has no automated AI PR-review CI workflow.
 
-The PR/issue templates are different: they're personal defaults, installed
-to `~/.claude/templates/` and used by `commit-and-pr`/`github-ops` in *any*
+The PR/issue templates are personal defaults, installed to
+`~/.claude/templates/` and used by `commit-and-pr`/`github-ops` in *any*
 project — preferring that project's own `.github/` template when it has one.
-They also happen to double as this repo's own native GitHub templates. See
+They also double as this repo's own native GitHub templates. See
 `docs/decisions/0003-shipped-config-is-portable.md`.
 
 ## Pipeline

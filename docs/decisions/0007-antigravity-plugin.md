@@ -16,4 +16,4 @@
 - Editing the repository-owned Antigravity plugin updates the installed profile when symlinks are supported; otherwise re-run the installer with `--copy`.
 - The current `codebase-memory-mcp` configuration remains local because its executable path is machine-specific. Other users must connect their own MCP servers and Google Workspace account in Antigravity.
 - A standalone repository checkout does not contain personal memory or third-party Claude skills. Those remain user-local, by design.
-- The `claude-pr-review.yml` GitHub workflow is not part of this plugin and is not changed by the installer. If its repository secret is configured, it may still invoke Claude independently.
+- PR reviews run locally via `/release`; the legacy `claude-pr-review.yml` GitHub workflow and its helper scripts have been removed.
